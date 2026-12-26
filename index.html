@@ -756,7 +756,23 @@ function drawLocationDetails(timestamp){var loc=selectedLoc||'arena',t=(timestam
   oldProcess(att,def);
   if(!att||!def||def.hp>=before||wasHit||!att.hasHitThisSwing)return;
   var dealt=before-def.hp;
-  if(att.charId==='lightning'){att.lightningCharge=Math.min(3,(att.lightningCharge||0)+.35);}
+  if(att.charId==='lightning'){
+   att.lightningCharge=Math.min(3,(att.lightningCharge||0)+.35);
+   // Пассивная цепная молния: небольшой разряд после каждого успешного удара.
+   var arcDamage=Math.max(1.5,dealt*.12);
+   if(currentMode==='survival'){
+    var arcTargets=0;survivalEnemies.forEach(function(z){if(z!==def&&z.state!=='dead'&&Math.abs(z.x-def.x)<165&&arcTargets<2){z.takeDamage(arcDamage,att,false);arcTargets++;for(var ap=0;ap<5;ap++)particles.push({x:z.x+25,y:z.y-55,vx:(Math.random()-.5)*85,vy:(Math.random()-.5)*75,life:.35,color:'#69eaff',size:3,grav:0,glow:true});}});
+   }else{
+    def.takeDamage(arcDamage,att,false);
+    for(var ap=0;ap<5;ap++)particles.push({x:def.x+25,y:def.y-55,vx:(Math.random()-.5)*85,vy:(Math.random()-.5)*75,life:.35,color:'#69eaff',size:3,grav:0,glow:true});
+   }
+  }
+  if(att.charId==='plague'){
+   // Яд накапливается понемногу от каждого попадания.
+   def.poisonTimer=Math.max(def.poisonTimer||0,1.6);
+   def.poisonDps=Math.min(3.5,(def.poisonDps||0)+.45);
+   for(var pp=0;pp<3;pp++)particles.push({x:def.x+25,y:def.y-55,vx:(Math.random()-.5)*45,vy:-Math.random()*45,life:.4,color:'#9bd34d',size:3,grav:0,glow:true});
+  }
   if(att.charId==='lightning'&&(wasState==='special'||wasState==='ult')){
    def.hitStun=Math.max(def.hitStun||0,wasState==='ult'?1.45:1.2);
    var color='#69eaff';for(var i=0;i<15;i++){var a=Math.random()*Math.PI*2;particles.push({x:def.x+25,y:def.y-55,vx:Math.cos(a)*120,vy:Math.sin(a)*120,life:.55,color:color,size:4,grav:0,glow:true});}
