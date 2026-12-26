@@ -697,7 +697,8 @@ function drawLocationDetails(timestamp){var loc=selectedLoc||'arena',t=(timestam
  var oldSpecial=Fighter.prototype.special;
  Fighter.prototype.special=function(){
   var target=this.isLocal?(multiplayerMode?remotePlayer:(currentMode==='survival'?null:enemy)):player;
-  oldSpecial.call(this);
+  var canActivate=(this.isLocal?superCharge:enemySpecialCharge)>=MAX_CHARGE&&this.specialCooldown<=0&&this.state!=='dead';
+  oldSpecial.call(this);if(!canActivate)return;
   if(this.charId==='lightning'){
    this.lightningCharge=Math.min(3,(this.lightningCharge||0)+1);if(target&&target.state!=='dead'){target.takeDamage(12*this.dmgMult,this,false);target.hitStun=Math.max(target.hitStun||0,1.2);updateHP();checkWin();}else if(currentMode==='survival'){survivalEnemies.forEach(function(z){if(z.state!=='dead'&&Math.abs(z.x-this.x)<175){z.takeDamage(12*this.dmgMult,this,false);z.hitStun=Math.max(z.hitStun||0,1.2);}}.bind(this));updateHP();checkWin();}
    this._signatureType='lightning';
@@ -718,7 +719,8 @@ function drawLocationDetails(timestamp){var loc=selectedLoc||'arena',t=(timestam
  var oldUlt=Fighter.prototype.ult;
  Fighter.prototype.ult=function(){
   var shadowTarget=this.isLocal?(multiplayerMode?remotePlayer:(currentMode==='survival'?null:enemy)):player;
-  oldUlt.call(this);
+  var canActivate=(this.isLocal?ultCharge:enemyUltCharge)>=MAX_CHARGE&&this.ultCooldown<=0&&this.state!=='dead';
+  oldUlt.call(this);if(!canActivate)return;
   if(this.charId==='lightning'){this._signatureType='lightningUlt';this.lightningCharge=0;if(shadowTarget&&shadowTarget.state!=='dead'){shadowTarget.takeDamage(28*this.dmgMult,this,false);shadowTarget.hitStun=Math.max(shadowTarget.hitStun||0,1.45);updateHP();checkWin();}else if(currentMode==='survival'){survivalEnemies.forEach(function(z){if(z.state!=='dead'&&Math.abs(z.x-this.x)<240){z.takeDamage(28*this.dmgMult,this,false);z.hitStun=Math.max(z.hitStun||0,1.45);}}.bind(this));updateHP();checkWin();}for(var i=0;i<38;i++){var a=Math.PI*2*i/38;particles.push({x:this.x+25,y:this.y-45,vx:Math.cos(a)*230,vy:Math.sin(a)*230,life:.8,color:'#70eaff',size:6,grav:0,glow:true});}}
   if(this.charId==='plague'){this._signatureType='plagueUlt';if(currentMode==='survival')survivalEnemies.forEach(function(z){if(z.state!=='dead'){z.poisonTimer=Math.max(z.poisonTimer||0,6);z.poisonDps=5;}});else if(shadowTarget&&shadowTarget.state!=='dead'){shadowTarget.poisonTimer=Math.max(shadowTarget.poisonTimer||0,6);shadowTarget.poisonDps=5;shadowTarget.takeDamage(12*this.dmgMult,this,false);updateHP();checkWin();}}
   if(this.charId==='shadow'){this._signatureType='shadowUlt';this.shadowUltTarget=shadowTarget;this.shadowUltHits=0;this.shadowUltDelay=0;}
