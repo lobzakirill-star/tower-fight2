@@ -609,17 +609,13 @@ function updateEnemyAI(e,dt){
  var difficulty=Math.max(0,Math.min(1,settings.difficulty/3));
  var skill=Math.max(.25,Math.min(1.25,(e.aiLevel||.5)*(.82+difficulty*.22)));
  e.aiThinkTimer=(e.aiThinkTimer||0)-dt;e.aiAttackCooldown=Math.max(0,(e.aiAttackCooldown||0)-dt);
- e.aiDodgeCooldown=Math.max(0,(e.aiDodgeCooldown||0)-dt);e.aiGuardTimer=Math.max(0,(e.aiGuardTimer||0)-dt);
+ e.aiDodgeCooldown=Math.max(0,(e.aiDodgeCooldown||0)-dt);
  if(e.teleportCooldown>0)e.teleportCooldown=Math.max(0,e.teleportCooldown-dt);
  if(e.dashCooldown>0)e.dashCooldown=Math.max(0,e.dashCooldown-dt);
  e.facing=dir;
  var targetAttacking=['punch','kick','uppercut','special','ult'].indexOf(target.state)>=0;
  var ranged=e.style==='ranged',tele=e.style==='teleport',zombie=e.style==='zombie';
  var ideal=ranged?185:(zombie?54:78);
- if(e.state==='block'&&e.timer>0)return;
- if(e.aiGuardTimer<=0&&targetAttacking&&dist<155&&Math.random()<(.42+skill*.28)){
-  e.state='block';e.timer=.42+Math.random()*.16;e.vx=-dir*e.speed*.12;e.aiGuardTimer=.62+Math.random()*.38;return;
- }
  if(e.aiThinkTimer<=0){
   e.aiThinkTimer=.16+Math.random()*.18;
   if(targetAttacking&&dist<115&&e.aiDodgeCooldown<=0&&Math.random()<skill*.35){
