@@ -744,5 +744,98 @@ if('serviceWorker' in navigator){var swReg=null;navigator.serviceWorker.register
 })();
 </script>
 
+
+<!-- TOWER_FIGHT_VISUAL_POLISH_V1 -->
+<style>
+/* Lightweight visual polish: preserve the existing Canvas game and controls. */
+#gameCanvas{filter:saturate(1.08) contrast(1.035)}
+</style>
+<script>
+(function(){
+ 'use strict';
+ if(typeof Fighter==='undefined'||!Fighter.prototype.draw)return;
+ var originalFighterDraw=Fighter.prototype.draw;
+ Fighter.prototype.draw=function(c){
+  originalFighterDraw.call(this,c);
+  if(this.state==='dead')return;
+  var x=this.x,y=this.y,t=this.animTime||0;
+  var pulse=0.5+0.5*Math.sin(t*4);
+  c.save();
+  if(this.facing===-1){c.translate(2*x+this.w,0);c.scale(-1,1);}
+  c.lineCap='round';
+  c.lineJoin='round';
+  c.globalAlpha=0.72;
+  /* Shoulder armor and forearm guards add definition without replacing the fighter art. */
+  c.fillStyle=this.darkenColor?this.darkenColor(this.color,22):'#26334a';
+  c.strokeStyle='rgba(255,255,255,.62)';
+  c.lineWidth=1.5;
+  c.beginPath();
+  c.moveTo(x+3,y-83);c.lineTo(x+12,y-91);c.lineTo(x+20,y-84);c.lineTo(x+16,y-73);c.lineTo(x+6,y-74);c.closePath();c.fill();c.stroke();
+  c.beginPath();
+  c.moveTo(x+32,y-84);c.lineTo(x+40,y-91);c.lineTo(x+48,y-83);c.lineTo(x+45,y-73);c.lineTo(x+35,y-73);c.closePath();c.fill();c.stroke();
+  c.fillStyle=this.color;
+  c.globalAlpha=0.82;
+  c.fillRect(x+35,y-58,9,13);
+  c.fillRect(x+8,y-58,9,13);
+  /* Chest plate seams and a small character-colored core. */
+  c.strokeStyle='rgba(255,255,255,.52)';
+  c.lineWidth=1.7;
+  c.beginPath();c.moveTo(x+10,y-73);c.lineTo(x+25,y-62);c.lineTo(x+40,y-73);c.stroke();
+  c.beginPath();c.moveTo(x+25,y-61);c.lineTo(x+25,y-49);c.stroke();
+  c.globalAlpha=0.9;
+  c.shadowBlur=9;c.shadowColor=this.color;
+  c.fillStyle=this.color;
+  c.beginPath();c.moveTo(x+25,y-69);c.lineTo(x+31,y-63);c.lineTo(x+25,y-57);c.lineTo(x+19,y-63);c.closePath();c.fill();
+  c.shadowBlur=0;
+  /* Visor highlight and belt detail. */
+  c.globalAlpha=0.65+0.25*pulse;
+  c.strokeStyle='#fff';c.lineWidth=2;
+  c.beginPath();c.moveTo(x+28,y-111);c.lineTo(x+34,y-111);c.stroke();
+  c.globalAlpha=0.7;
+  c.fillStyle='#ffcf58';c.fillRect(x+18,y-43,14,3);
+  c.fillStyle='rgba(255,255,255,.75)';c.fillRect(x+21,y-40,8,2);
+  /* Motion accent for dashes and active attacks. */
+  if(this.state==='dash'||this.state==='punch'||this.state==='kick'||this.state==='uppercut'){
+   var strength=this.state==='dash'?1:0.65;
+   c.globalAlpha=(0.22+0.18*pulse)*strength;
+   c.strokeStyle=this.color;c.lineWidth=this.state==='dash'?5:3;
+   c.beginPath();c.moveTo(x-15,y-68);c.quadraticCurveTo(x-32,y-58+Math.sin(t*18)*5,x-48,y-64);c.stroke();
+   c.globalAlpha=0.45*strength;c.lineWidth=1.5;
+   c.beginPath();c.moveTo(x-10,y-48);c.lineTo(x-35,y-45);c.stroke();
+  }
+  c.restore();
+ };
+ if(typeof drawBackground==='function'&&typeof ctx!=='undefined'){
+  var originalDrawBackground=drawBackground;
+  drawBackground=function(){
+   originalDrawBackground.apply(this,arguments);
+   var now=Date.now()/1000;
+   var palette={arena:'#ffe7a0',dojo:'#9be7b0',rooftop:'#ffbd83',volcano:'#ff7043',space:'#9b8cff',dungeon:'#ff9b55'};
+   var accent=palette[selectedLoc]||'#9bcaff';
+   ctx.save();
+   var glow=ctx.createRadialGradient(W*0.5,H*0.28,8,W*0.5,H*0.28,Math.max(W,H)*0.62);
+   glow.addColorStop(0,'rgba(255,255,255,.035)');
+   glow.addColorStop(1,'rgba(0,0,0,.18)');
+   ctx.fillStyle=glow;ctx.fillRect(0,0,W,GROUND_Y);
+   /* Sparse ambient motes: deliberately few to keep mobile performance smooth. */
+   for(var n=0;n<13;n++){
+    var px=((n*173+now*(8+(n%4)*3))%(W+40))-20;
+    var py=(n*71+Math.sin(now*0.7+n*2)*13)%(GROUND_Y*0.78);
+    var r=1+(n%3)*0.55;
+    ctx.globalAlpha=0.12+0.13*(0.5+0.5*Math.sin(now*1.8+n));
+    ctx.fillStyle=accent;ctx.shadowBlur=7;ctx.shadowColor=accent;
+    ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fill();
+   }
+   ctx.shadowBlur=0;ctx.globalAlpha=1;
+   var horizon=ctx.createLinearGradient(0,GROUND_Y-42,0,GROUND_Y+8);
+   horizon.addColorStop(0,'rgba(255,255,255,0)');
+   horizon.addColorStop(1,'rgba(255,255,255,.055)');
+   ctx.fillStyle=horizon;ctx.fillRect(0,GROUND_Y-42,W,50);
+   ctx.restore();
+  };
+ }
+})();
+</script>
+
 </body>
 </html>
