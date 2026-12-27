@@ -1056,7 +1056,7 @@ window.addEventListener('pagehide',function(){if(tfSession)tfClient.from('profil
 (function(){
 'use strict';
 var client=window.__tfClient||null;
-var activeInvite=null,incomingInvite=null,lastOpponent=null,inviteBusy=false,pollTimer=null,inviteChannel=null;
+var activeInvite=null,incomingInvite=null,lastOpponent=null,inviteBusy=false,pollTimer=null,inviteChannel=null,cooldowns={};
 function getClient(){return window.tfClient||client;}
 function getSession(){return window.tfGetSession?window.tfGetSession():null;}
 function getProfile(){return window.tfGetProfile?window.tfGetProfile():null;}
@@ -1084,6 +1084,7 @@ async function checkActive(){
 }
 async function sendInvite(targetId,targetName){
  var cl=getClient(),s=getSession();if(!cl||!s||inviteBusy)return;
+ if(cooldowns[targetId]&&cooldowns[targetId]>Date.now()){note('Повторный вызов этому игроку будет доступен через '+Math.ceil((cooldowns[targetId]-Date.now())/1000)+' сек.');return;}
  inviteBusy=true;note('Готовим комнату для вызова…');
  try{
   var existing=await checkActive();if(existing)throw new Error('У тебя уже есть активное приглашение. Дождись ответа или отмени его.');
@@ -1107,7 +1108,7 @@ async function sendInvite(targetId,targetName){
    if(Date.now()-start>=30000){clearInterval(timer);await cancelInvite(true);return;}
    var q=await cl.from('match_invites').select('status').eq('id',inviteId).maybeSingle();
    if(q.data&&q.data.status==='accepted'){clearInterval(timer);activeInvite=null;hideOverlay();note('Игрок принял вызов. Подключаем…');}
-   else if(q.data&&q.data.status==='rejected'){clearInterval(timer);activeInvite=null;hideOverlay();note('Игрок отклонил приглашение.');if(byId('room-info'))byId('room-info').style.display='none';}
+   else if(q.data&&q.data.status==='rejected'){clearInterval(timer);activeInvite=null;cooldowns[targetId]=Date.now()+15000;hideOverlay();if(typeof window.cancelRoom==='function')window.cancelRoom();note('Игрок отклонил приглашение. Повторный вызов через 15 секунд.');}
   },1200);
  }catch(e){if(typeof window.cancelRoom==='function')window.cancelRoom();hideOverlay();note(e.message||'Не удалось отправить приглашение.');}
  finally{inviteBusy=false;}
@@ -1118,6 +1119,7 @@ async function cancelInvite(expired){
 }
 async function handleIncoming(row){
  if(incomingInvite||activeInvite)return;
+ if(cooldowns[row.sender_id]&&cooldowns[row.sender_id]>Date.now())return;
  if(Date.now()-new Date(row.created_at).getTime()>=30000){await getClient().from('match_invites').update({status:'rejected',responded_at:new Date().toISOString()}).eq('id',row.id).eq('status','pending');return;}
  var p=await getClient().from('profiles').select('nickname').eq('id',row.sender_id).maybeSingle();
  var name=p.data&&p.data.nickname?p.data.nickname:'Друг';incomingInvite=row;lastOpponent={id:row.sender_id,nickname:name};
@@ -1125,6 +1127,7 @@ async function handleIncoming(row){
   {label:'ПРИНЯТЬ',run:function(){acceptInvite(row);}},
   {label:'ОТКЛОНИТЬ',secondary:true,run:function(){rejectInvite(row);}}
  ]);
+ setTimeout(function(){if(incomingInvite&&incomingInvite.id===row.id)rejectInvite(row,true);},30000);
 }
 async function acceptInvite(row){
  var cl=getClient();if(!cl)return;
@@ -1134,9 +1137,9 @@ async function acceptInvite(row){
  var input=byId('room-code-input');if(input)input.value=row.room_code||'';
  if(typeof window.joinRoom==='function')window.joinRoom();
 }
-async function rejectInvite(row){
+async function rejectInvite(row,expired){
  var cl=getClient();await cl.from('match_invites').update({status:'rejected',responded_at:new Date().toISOString()}).eq('id',row.id).eq('receiver_id',getSession().user.id).eq('status','pending');
- incomingInvite=null;hideOverlay();note('Приглашение отклонено.');
+ cooldowns[row.sender_id]=Date.now()+15000;incomingInvite=null;hideOverlay();note(expired?'Время приглашения истекло.':'Приглашение отклонено. Повторный вызов через 15 секунд.');
 }
 async function pollIncoming(){
  var cl=getClient(),s=getSession();if(!cl||!s||incomingInvite||activeInvite)return;
