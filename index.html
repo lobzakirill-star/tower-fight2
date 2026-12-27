@@ -1059,7 +1059,7 @@ setInterval(function(){var screen=document.querySelector('.screen.active');if(sc
 (function(){
 'use strict';
 var client=window.__tfClient||null;
-var activeInvite=null,incomingInvite=null,lastOpponent=null,inviteBusy=false,pollTimer=null,inviteChannel=null,cooldowns={};
+var activeInvite=null,incomingInvite=null,lastOpponent=null,inviteBusy=false,pollTimer=null,inviteChannel=null,cooldowns={},pollBusy=false,handlingInviteId=null,authSubscription=null;
 function getClient(){return window.tfClient||client;}
 function getSession(){return window.tfGetSession?window.tfGetSession():null;}
 function getProfile(){return window.tfGetProfile?window.tfGetProfile():null;}
@@ -1121,11 +1121,12 @@ async function cancelInvite(expired){
  activeInvite=null;hideOverlay();if(typeof window.cancelRoom==='function')window.cancelRoom();if(expired)note('Время приглашения истекло.');else note('Приглашение отменено.');
 }
 async function handleIncoming(row){
- if(incomingInvite||activeInvite)return;
- if(cooldowns[row.sender_id]&&cooldowns[row.sender_id]>Date.now())return;
- if(Date.now()-new Date(row.created_at).getTime()>=30000){await getClient().from('match_invites').update({status:'rejected',responded_at:new Date().toISOString()}).eq('id',row.id).eq('status','pending');return;}
+ if(!row||!row.id||incomingInvite||activeInvite||handlingInviteId===row.id)return;
+ handlingInviteId=row.id;
+ if(cooldowns[row.sender_id]&&cooldowns[row.sender_id]>Date.now()){handlingInviteId=null;return;}
+ if(Date.now()-new Date(row.created_at).getTime()>=30000){await getClient().from('match_invites').update({status:'rejected',responded_at:new Date().toISOString()}).eq('id',row.id).eq('status','pending');handlingInviteId=null;note('Пропущен просроченный вызов: приглашение действует 30 секунд.');return;}
  var p=await getClient().from('profiles').select('nickname').eq('id',row.sender_id).maybeSingle();
- var name=p.data&&p.data.nickname?p.data.nickname:'Друг';incomingInvite=row;lastOpponent={id:row.sender_id,nickname:name};
+ var name=p.data&&p.data.nickname?p.data.nickname:'Друг';incomingInvite=row;handlingInviteId=null;lastOpponent={id:row.sender_id,nickname:name};
  showOverlay('ТЕБЯ ВЫЗЫВАЮТ НА БОЙ',name+' приглашает тебя на дружеский онлайн-бой. У тебя 30 секунд на ответ.',[
   {label:'ПРИНЯТЬ',run:function(){acceptInvite(row);}},
   {label:'ОТКЛОНИТЬ',secondary:true,run:function(){rejectInvite(row);}}
@@ -1145,15 +1146,35 @@ async function rejectInvite(row,expired){
  cooldowns[row.sender_id]=Date.now()+15000;incomingInvite=null;hideOverlay();note(expired?'Время приглашения истекло.':'Приглашение отклонено. Повторный вызов через 15 секунд.');
 }
 async function pollIncoming(){
- var cl=getClient(),s=getSession();if(!cl||!s||incomingInvite||activeInvite)return;
- var r=await cl.from('match_invites').select('id,sender_id,receiver_id,status,room_code,created_at').eq('receiver_id',s.user.id).eq('status','pending').order('created_at',{ascending:false}).limit(1);
- if(!r.error&&r.data&&r.data[0])await handleIncoming(r.data[0]);
+ var cl=getClient(),s=getSession();if(!cl||!s||incomingInvite||activeInvite||pollBusy)return;
+ pollBusy=true;
+ try{
+  var r=await cl.from('match_invites').select('id,sender_id,receiver_id,status,room_code,created_at').eq('receiver_id',s.user.id).eq('status','pending').order('created_at',{ascending:false}).limit(1);
+  if(r.error){console.warn('[TOWER FIGHT] invite polling:',r.error.message);return;}
+  if(r.data&&r.data[0])await handleIncoming(r.data[0]);
+ }catch(e){console.warn('[TOWER FIGHT] invite polling failed:',e);}
+ finally{pollBusy=false;}
+}
+function stopListening(){
+ if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
+ var cl=getClient();if(inviteChannel&&cl){try{cl.removeChannel(inviteChannel);}catch(e){}}
+ inviteChannel=null;incomingInvite=null;handlingInviteId=null;hideOverlay();
 }
 function startListening(){
- var cl=getClient(),s=getSession();if(!cl||!s)return;
- if(inviteChannel){try{cl.removeChannel(inviteChannel);}catch(e){}}
- inviteChannel=cl.channel('tf-match-invites-'+s.user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'match_invites',filter:'receiver_id=eq.'+s.user.id},function(payload){handleIncoming(payload.new);}).subscribe();
- pollIncoming();if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(pollIncoming,3500);
+ var cl=getClient(),s=getSession();if(!cl||!s||!s.user)return;
+ if(inviteChannel)return;
+ var channel=cl.channel('tf-match-invites-'+s.user.id)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'match_invites',filter:'receiver_id=eq.'+s.user.id},function(payload){handleIncoming(payload.new);})
+  .subscribe(function(status){
+   if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+    if(inviteChannel===channel)inviteChannel=null;
+    console.warn('[TOWER FIGHT] invite realtime status:',status);
+   }
+  });
+ inviteChannel=channel;
+ pollIncoming();
+ if(pollTimer)clearInterval(pollTimer);
+ pollTimer=setInterval(pollIncoming,2000);
 }
 window.tfStartInvite=function(id,name){sendInvite(id,name);};
 window.tfAddRematchButton=function(msg){
@@ -1164,9 +1185,16 @@ window.tfAddRematchButton=function(msg){
  msg.appendChild(b);
 };
 ensureOverlay();
-var oldAuth=window.tfOnAuthReady;
+var authClient=getClient();
+if(authClient&&authClient.auth&&authClient.auth.onAuthStateChange){
+ var authResult=authClient.auth.onAuthStateChange(function(event,session){
+  if(session&&session.user){startListening();pollIncoming();}
+  else if(event==='SIGNED_OUT'){stopListening();}
+ });
+ authSubscription=authResult&&authResult.data?authResult.data.subscription:null;
+}
 startListening();
-setInterval(function(){if(getSession()&&!inviteChannel)startListening();},5000);
+setInterval(function(){if(getSession()){if(!inviteChannel)startListening();if(!pollTimer){pollIncoming();pollTimer=setInterval(pollIncoming,2000);}}else if(pollTimer||inviteChannel){stopListening();}},2000);
 })();
 </script>
 
