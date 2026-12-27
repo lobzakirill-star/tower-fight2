@@ -988,7 +988,7 @@ async function tfLoadFriends(){
   if(friendIds.length){var p=await tfClient.from('profiles').select('id,player_id,nickname,rank,wins,presence_status,last_seen').in('id',friendIds);if(p.error)throw p.error;profiles=p.data||[];}
   if(!profiles.length){var empty=document.createElement('div');empty.className='account-note';empty.textContent='Пока друзей нет. Добавь игрока по его ID.';listBox.appendChild(empty);}
   profiles.forEach(function(p){
-   var fresh=p.last_seen?Date.now()-new Date(p.last_seen).getTime()<90000:false;
+   var fresh=p.last_seen?Date.now()-new Date(p.last_seen).getTime()<120000:false;
    var status=fresh?(p.presence_status==='in_battle'?'В бою':'В сети'):'Не в сети';
    var actions=[];if(fresh&&p.presence_status!=='in_battle')actions.push({label:'ВЫЗВАТЬ',kind:'gold',run:function(){window.tfStartInvite(p.id,p.nickname);}});
    actions.push({label:'УДАЛИТЬ',kind:'secondary',run:function(){tfRemoveFriend(p.id);}});
@@ -1047,8 +1047,11 @@ window.createRoom=function(){if(!tfSession){showAuth('Для сетевой иг
 window.joinRoom=function(){if(!tfSession){showAuth('Для сетевой игры сначала войди в аккаунт.');return;}return originalJoin.apply(this,arguments);};
 tfClient.auth.getSession().then(async function(r){tfSession=r.data.session;if(tfSession){try{await tfLoadProfile();await tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);}catch(e){console.warn('Profile load:',e.message);}}});
 tfClient.auth.onAuthStateChange(function(event,session){tfSession=session;if(!session){tfProfile=null;return;}if(event==='SIGNED_IN'){setTimeout(async function(){try{await tfLoadProfile();await tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);}catch(e){console.warn('Profile load:',e.message);}},0);}});
-setInterval(function(){if(tfSession)tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);},45000);
-window.addEventListener('pagehide',function(){if(tfSession)tfClient.from('profiles').update({presence_status:'offline',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);});
+function tfMarkPresence(){if(!tfSession)return;tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id).then(function(r){if(r&&r.error)console.warn('Presence update:',r.error.message);});}
+setInterval(tfMarkPresence,30000);
+window.addEventListener('pageshow',tfMarkPresence);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')tfMarkPresence();});
+setInterval(function(){var screen=document.querySelector('.screen.active');if(screen&&screen.id==='tf-profile-screen'&&tfSession)tfLoadFriends();},20000);
 })();
 </script>
 
