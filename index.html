@@ -901,7 +901,7 @@ window.addEventListener('orientationchange',function(){setTimeout(function(){res
 document.getElementById('tut-prev').disabled=true;
 document.getElementById('game-logo').addEventListener('click',function(){stats.logoClicks=(stats.logoClicks||0)+1;saveProgress();if(stats.logoClicks===7)showModal('🕵️ СЕКРЕТ НАЙДЕН!','Промокод HIDDEN разблокирован! Проверь вкладку ПРОМОКОДЫ');});
 document.getElementById('timer').addEventListener('click',function(){if(!isPlaying)return;stats.timerClicks=(stats.timerClicks||0)+1;saveProgress();if(stats.timerClicks===10)showModal('⏱️ СЕКРЕТ НАЙДЕН!','Промокод TIME разблокирован! Проверь вкладку ПРОМОКОДЫ');});
-if('serviceWorker' in navigator){var swReg=null;navigator.serviceWorker.register('service-worker.js').then(function(reg){swReg=reg;reg.addEventListener('updatefound',function(){var newWorker=reg.installing;newWorker.addEventListener('statechange',function(){if(newWorker.state==='installed'&&navigator.serviceWorker.controller){if(confirm('Доступно обновление! Обновить сейчас?'))window.location.reload();}});});setInterval(function(){if(swReg)swReg.update().catch(function(){});},30000);}).catch(function(){});window.addEventListener('load',function(){navigator.serviceWorker.getRegistrations().then(function(registrations){registrations.forEach(function(reg){reg.update();});});});}
+
 
 /* === MAX COMBAT FEEDBACK + NETWORK HARDENING === */
 (function(){
