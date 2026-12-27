@@ -770,7 +770,7 @@ function drawLocationDetails(timestamp){var loc=selectedLoc||'arena',t=(timestam
   }else if(this.charId==='plague'){
    this._signatureType='plague';
    for(var i=0;i<28;i++){particles.push({x:this.x+25,y:this.y-45,vx:(Math.random()-.5)*150,vy:-Math.random()*110,life:1.2,color:i%2?'#9bd34d':'#526b43',size:5+Math.random()*4,grav:-8,glow:true});}
-   if(currentMode==='survival')survivalEnemies.forEach(function(z){if(z.state!=='dead'&&Math.abs(z.x-this.x)<210){z.poisonTimer=Math.max(z.poisonTimer||0,4);z.poisonDps=3.5;}}.bind(this));else if(target&&target.state!=='dead'){target.poisonTimer=Math.max(target.poisonTimer||0,4);target.poisonDps=3.5;target.takeDamage(8*this.dmgMult,this,false);updateHP();checkWin();}
+   if(currentMode==='survival')survivalEnemies.forEach(function(z){if(z.state!=='dead'&&Math.abs(z.x-this.x)<210){z.poisonTimer=Math.max(z.poisonTimer||0,3);z.poisonDps=2;}}.bind(this));else if(target&&target.state!=='dead'){target.poisonTimer=Math.max(target.poisonTimer||0,3);target.poisonDps=2;target.takeDamage(8*this.dmgMult,this,false);updateHP();checkWin();}
   }else if(this.charId==='shadow'){
    this._signatureType='shadow';
    if(target&&target.state!=='dead'){
@@ -786,7 +786,7 @@ function drawLocationDetails(timestamp){var loc=selectedLoc||'arena',t=(timestam
   var canActivate=(this.isLocal?ultCharge:enemyUltCharge)>=MAX_CHARGE&&this.ultCooldown<=0&&this.state!=='dead';
   oldUlt.call(this);if(!canActivate)return;
   if(this.charId==='lightning'){this._signatureType='lightningUlt';this.lightningCharge=0;if(shadowTarget&&shadowTarget.state!=='dead'){shadowTarget.takeDamage(28*this.dmgMult,this,false);shadowTarget.hitStun=Math.max(shadowTarget.hitStun||0,1.45);updateHP();checkWin();}else if(currentMode==='survival'){survivalEnemies.forEach(function(z){if(z.state!=='dead'&&Math.abs(z.x-this.x)<240){z.takeDamage(28*this.dmgMult,this,false);z.hitStun=Math.max(z.hitStun||0,1.45);}}.bind(this));updateHP();checkWin();}for(var i=0;i<38;i++){var a=Math.PI*2*i/38;particles.push({x:this.x+25,y:this.y-45,vx:Math.cos(a)*230,vy:Math.sin(a)*230,life:.8,color:'#70eaff',size:6,grav:0,glow:true});}}
-  if(this.charId==='plague'){this._signatureType='plagueUlt';if(currentMode==='survival')survivalEnemies.forEach(function(z){if(z.state!=='dead'){z.poisonTimer=Math.max(z.poisonTimer||0,6);z.poisonDps=5;}});else if(shadowTarget&&shadowTarget.state!=='dead'){shadowTarget.poisonTimer=Math.max(shadowTarget.poisonTimer||0,6);shadowTarget.poisonDps=5;shadowTarget.takeDamage(12*this.dmgMult,this,false);updateHP();checkWin();}}
+  if(this.charId==='plague'){this._signatureType='plagueUlt';if(currentMode==='survival')survivalEnemies.forEach(function(z){if(z.state!=='dead'){z.poisonTimer=Math.max(z.poisonTimer||0,3);z.poisonDps=2;}});else if(shadowTarget&&shadowTarget.state!=='dead'){shadowTarget.poisonTimer=Math.max(shadowTarget.poisonTimer||0,3);shadowTarget.poisonDps=2;shadowTarget.takeDamage(12*this.dmgMult,this,false);updateHP();checkWin();}}
   if(this.charId==='shadow'){this._signatureType='shadowUlt';this.shadowUltTarget=shadowTarget;this.shadowUltHits=0;this.shadowUltDelay=0;}
  };
  var oldUpdate=Fighter.prototype.update;
@@ -797,7 +797,7 @@ function drawLocationDetails(timestamp){var loc=selectedLoc||'arena',t=(timestam
    this.poisonTimer=Math.max(0,this.poisonTimer-dt);this.poisonTick=(this.poisonTick||0)+dt;
    if(this.poisonTick>=.5){this.poisonTick=0;this.hp=Math.max(0,this.hp-(this.poisonDps||3)*.5);if(this.hp<=0){this.state='dead';this.vy=-280;this.onGround=false;checkWin();}if(this.isLocal)updateHP();}
    if(Math.random()<(this.state==='run'?.42:.22))particles.push({x:this.x+25+(Math.random()-.5)*22,y:this.y-65-Math.random()*20,vx:(Math.random()-.5)*25,vy:-30,life:.45,color:'#9bd34d',size:4,grav:0,glow:true});
-   var infectionTargets=currentMode==='survival'?survivalEnemies:(multiplayerMode?[player,remotePlayer].filter(Boolean):[this.isLocal?enemy:player]);infectionTargets.forEach(function(z){if(z&&z!==this&&z.state!=='dead'&&Math.abs(z.x-this.x)<58&&(!z.poisonTimer||z.poisonTimer<.5)){z.poisonTimer=2.5;z.poisonDps=Math.max(z.poisonDps||0,2.2);}}.bind(this));
+   var infectionTargets=currentMode==='survival'?survivalEnemies:(multiplayerMode?[player,remotePlayer].filter(Boolean):[this.isLocal?enemy:player]);infectionTargets.forEach(function(z){if(z&&z!==this&&z.state!=='dead'&&Math.abs(z.x-this.x)<58&&(!z.poisonTimer||z.poisonTimer<.5)){z.poisonTimer=3;z.poisonDps=2;}}.bind(this));
   }
   if(this.charId==='shadow'&&this.state==='ult'&&this.shadowUltTarget&&this.shadowUltTarget.state!=='dead'&&(this.shadowUltHits||0)<3){this.shadowUltDelay=(this.shadowUltDelay||0)-dt;if(this.shadowUltDelay<=0){var st=this.shadowUltTarget;var oldX=this.x;this.x=Math.max(8,Math.min(W-this.w,st.x+(st.facing===1?st.w+10:-this.w-10)));this.facing=st.facing===1?-1:1;st.takeDamage(15*this.dmgMult,this,false);this.shadowUltHits=(this.shadowUltHits||0)+1;this.shadowUltDelay=.19;for(var q=0;q<14;q++){var a=Math.PI*2*q/14;particles.push({x:this.x+25,y:this.y-48,vx:Math.cos(a)*150,vy:Math.sin(a)*150,life:.45,color:'#b783ff',size:5,grav:0,glow:true});}screenShake=Math.max(screenShake,5);if(this.isLocal)updateHP();checkWin();}}
   if(this.charId==='lightning'&&this.lightningCharge>=3&&this.hp<this.maxHp){this.lightningRegenTimer=(this.lightningRegenTimer||0)+dt;if(this.lightningRegenTimer>=1){this.lightningRegenTimer=0;this.hp=Math.min(this.maxHp,this.hp+1.5);if(this.isLocal)updateHP();}}
@@ -821,8 +821,8 @@ function drawLocationDetails(timestamp){var loc=selectedLoc||'arena',t=(timestam
   }
   if(att.charId==='plague'){
    // Яд накапливается понемногу от каждого попадания.
-   def.poisonTimer=Math.max(def.poisonTimer||0,1.6);
-   def.poisonDps=Math.min(3.5,(def.poisonDps||0)+.45);
+   def.poisonTimer=3;
+   def.poisonDps=2;
    for(var pp=0;pp<3;pp++)particles.push({x:def.x+25,y:def.y-55,vx:(Math.random()-.5)*45,vy:-Math.random()*45,life:.4,color:'#9bd34d',size:3,grav:0,glow:true});
   }
   if(att.charId==='lightning'&&(wasState==='special'||wasState==='ult')){
@@ -830,7 +830,7 @@ function drawLocationDetails(timestamp){var loc=selectedLoc||'arena',t=(timestam
    var color='#69eaff';for(var i=0;i<15;i++){var a=Math.random()*Math.PI*2;particles.push({x:def.x+25,y:def.y-55,vx:Math.cos(a)*120,vy:Math.sin(a)*120,life:.55,color:color,size:4,grav:0,glow:true});}
    if(currentMode==='survival'){var hitCount=0;survivalEnemies.forEach(function(z){if(z!==def&&z.state!=='dead'&&Math.abs(z.x-def.x)<185&&hitCount<3){var chainDamage=Math.max(3,dealt*(.68-hitCount*.14));z.takeDamage(chainDamage,att,false);z.hitStun=Math.max(z.hitStun||0,.65);hitCount++;for(var p=0;p<7;p++)particles.push({x:z.x+25,y:z.y-55,vx:(Math.random()-.5)*100,vy:(Math.random()-.5)*90,life:.45,color:'#69eaff',size:4,grav:0,glow:true});}});}
   }
-  if(att.charId==='plague'&&(wasState==='special'||wasState==='ult')){def.poisonTimer=Math.max(def.poisonTimer||0,wasState==='ult'?6:4.5);def.poisonDps=wasState==='ult'?5:3.5;for(var p=0;p<10;p++)particles.push({x:def.x+25,y:def.y-55,vx:(Math.random()-.5)*70,vy:-Math.random()*70,life:.65,color:'#9bd34d',size:4,grav:0,glow:true});}
+  if(att.charId==='plague'&&(wasState==='special'||wasState==='ult')){def.poisonTimer=3;def.poisonDps=2;for(var p=0;p<10;p++)particles.push({x:def.x+25,y:def.y-55,vx:(Math.random()-.5)*70,vy:-Math.random()*70,life:.65,color:'#9bd34d',size:4,grav:0,glow:true});}
   if(att.charId==='shadow'&&(wasState==='special'||wasState==='ult')){
    var behind=(att.facing===1&&att.x<def.x)||(att.facing===-1&&att.x>def.x);
    if(behind){def.takeDamage(dealt*.35,att,false);floatingTexts.push({x:def.x+25,y:def.y-100,vx:0,vy:-35,life:.65,color:'#bd8aff',size:17,text:'BACKSTAB!'});}
