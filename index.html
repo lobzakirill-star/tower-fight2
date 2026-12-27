@@ -576,12 +576,12 @@ function togglePause(){if(!isPlaying)return;isPaused=!isPaused;document.getEleme
 function restartFight(){isPaused=false;document.getElementById('pause-overlay').classList.remove('active');if(currentMode==='survival'){survivalWave=0;survivalBoosts=[];}startLevel();}
 function toMenuFromPause(){isPaused=false;isPlaying=false;stopMusic();document.getElementById('pause-overlay').classList.remove('active');document.getElementById('game-container').classList.remove('active');document.getElementById('wave-display').style.display='none';showScreen('main-menu');}
 function createRoom(){if(peer){try{peer.destroy();}catch(e){}peer=null;}if(conn){try{conn.close();}catch(e){}conn=null;}var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';var shortCode='';for(var i=0;i<5;i++)shortCode+=chars.charAt(Math.floor(Math.random()*chars.length));var peerId='tf-room-'+shortCode;peer=new Peer(peerId,{debug:0,host:'0.peerjs.com',port:443,path:'/',secure:true});var roomPeer=peer;var networkRetries=0;peer.on('open',function(id){if(peer===roomPeer&&id===peerId)showRoomCode(shortCode);});peer.on('error',function(err){if(peer!==roomPeer)return;if(err&&err.type==='network'&&networkRetries<3){networkRetries++;document.getElementById('connection-status').innerText='Связь с сервером потеряна. Повтор подключения '+networkRetries+'/3...';setTimeout(function(){if(peer===roomPeer&&roomPeer.disconnected){try{roomPeer.reconnect();}catch(e){if(networkRetries>=3)showModal('❌ ОШИБКА','Не удаётся связаться с сервером комнат. Проверь интернет или попробуй другую сеть.');}}},1200);return;}var msg=err&&err.type==='unavailable-id'?'Этот код уже занят. Нажми «Создать комнату» ещё раз.':err&&err.type==='network'?'Не удаётся связаться с сервером комнат. Проверь интернет или попробуй другую сеть.':'Не удалось создать комнату ('+(err&&err.type?err.type:'неизвестная ошибка')+'). Попробуй ещё раз.';showModal('❌ ОШИБКА',msg);});}
-function showRoomCode(code){document.getElementById('room-info').style.display='block';document.getElementById('room-code-display').innerText=code;document.getElementById('connection-status').innerText='Ожидание игрока...';isHost=true;isClient=false;multiplayerMode=true;selectedChar=null;selectedChar2=null;selectedLoc=null;playerReady=false;opponentReady=false;peer.on('connection',function(c){conn=c;var hostConn=c;var hostTimer=setTimeout(function(){if(conn===hostConn&&!hostConn.open){document.getElementById('connection-status').innerText='Не удалось подключить игрока. Попробуйте создать новую комнату.';showModal('❌ ОШИБКА','Подключение не установлено за 15 секунд. Создайте новую комнату и попробуйте ещё раз.');try{hostConn.close();}catch(e){}}},15000);hostConn.on('open',function(){clearTimeout(hostTimer);document.getElementById('connection-status').innerText='✅ Игрок подключён!';setTimeout(function(){if(conn===hostConn&&hostConn.open)showScreen('char-select');},500);});hostConn.on('error',function(err){clearTimeout(hostTimer);document.getElementById('connection-status').innerText='Ошибка соединения с игроком';showModal('❌ ОШИБКА','Не удалось установить связь с игроком: '+(err&&err.type?err.type:'ошибка соединения')+'. Попробуйте создать новую комнату.');});hostConn.on('data',function(data){handleData(data);});hostConn.on('close',function(){clearTimeout(hostTimer);if(multiplayerMode){showModal('⚠️','Соединение с игроком разорвано');toMenu();}});});}
+function showRoomCode(code){document.getElementById('room-info').style.display='block';document.getElementById('room-code-display').innerText=code;document.getElementById('connection-status').innerText='Ожидание игрока...';isHost=true;isClient=false;multiplayerMode=true;selectedChar=null;selectedChar2=null;selectedLoc=null;playerReady=false;opponentReady=false;peer.on('connection',function(c){conn=c;var hostConn=c;var hostTimer=setTimeout(function(){if(conn===hostConn&&!hostConn.open){document.getElementById('connection-status').innerText='Не удалось подключить игрока. Попробуйте создать новую комнату.';showModal('❌ ОШИБКА','Подключение не установлено за 15 секунд. Создайте новую комнату и попробуйте ещё раз.');try{hostConn.close();}catch(e){}}},15000);hostConn.on('open',function(){clearTimeout(hostTimer);document.getElementById('connection-status').innerText='✅ Игрок подключён!';setTimeout(function(){if(conn===hostConn&&hostConn.open)showScreen('char-select');},500);});hostConn.on('error',function(err){clearTimeout(hostTimer);document.getElementById('connection-status').innerText='Ошибка соединения с игроком';showModal('❌ ОШИБКА','Не удалось установить связь с игроком: '+(err&&err.type?err.type:'ошибка соединения')+'. Попробуйте создать новую комнату.');});hostConn.on('data',function(data){handleData(data);});hostConn.on('close',function(){clearTimeout(hostTimer);if(multiplayerMode){showModal('⚠️','ИГРОК ВЫШЕЛ ИЗ СЕТИ');toMenu();}});});}
 function cancelRoom(){document.getElementById('room-info').style.display='none';if(peer){try{peer.destroy();}catch(e){}peer=null;}if(conn){try{conn.close();}catch(e){}conn=null;}isHost=false;multiplayerMode=false;selectedChar=null;selectedChar2=null;selectedLoc=null;}
 function showJoinRoom(){document.getElementById('join-info').style.display='block';}
 function cancelJoin(){document.getElementById('join-info').style.display='none';}
-function joinRoom(){var code=document.getElementById('room-code-input').value.trim().toUpperCase();if(code.length<5){showModal('❌ ОШИБКА','Введи 5 символов!');return;}if(peer){try{peer.destroy();}catch(e){}peer=null;}if(conn){try{conn.close();}catch(e){}conn=null;}var joinPeer=peer=new Peer({debug:0});var joinConn=null;var joinTimer=null;function joinFail(message){if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}showModal('❌ ОШИБКА',message);if(joinConn){try{joinConn.close();}catch(e){}}}joinPeer.on('open',function(){var fullId='tf-room-'+code;joinConn=conn=joinPeer.connect(fullId,{reliable:true});joinTimer=setTimeout(function(){if(joinConn&&!joinConn.open)joinFail('Не удалось подключиться к комнате за 15 секунд. Проверьте код и попробуйте создать новую комнату.');},15000);joinConn.on('open',function(){if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}isHost=false;isClient=true;multiplayerMode=true;selectedChar=null;selectedChar2=null;selectedLoc=null;playerReady=false;opponentReady=false;document.getElementById('join-info').style.display='none';showScreen('char-select');});joinConn.on('data',function(data){handleData(data);});joinConn.on('error',function(err){joinFail('Ошибка соединения: '+(err&&err.type?err.type:'неизвестная ошибка')+'. Попробуйте подключиться ещё раз.');});joinConn.on('close',function(){if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}if(multiplayerMode){showModal('⚠️','Соединение разорвано');toMenu();}});});joinPeer.on('error',function(err){if(err&&err.type==='peer-unavailable')joinFail('Комната не найдена! Проверь код.');else joinFail('Не удалось подключиться к серверу комнат: '+(err&&err.type?err.type:'неизвестная ошибка')+'.');});}
-function handleData(data){if(data.type==='char_select'){if(isHost)selectedChar2=data.charId;else selectedChar=data.charId;opponentReady=true;renderCharSelect();checkBothReady();}else if(data.type==='loc_select'){selectedLoc=data.locId;renderLocSelect();document.getElementById('start-fight-btn').disabled=false;}else if(data.type==='start_game'){startGame();}else if(data.type==='game_state'){if(remotePlayer){remotePlayer.x=data.x;remotePlayer.y=LOGICAL_GROUND_Y;remotePlayer.state=data.state;remotePlayer.facing=data.facing;remotePlayer.onGround=true;remotePlayer.timer=data.timer;remotePlayer.animTime=data.animTime;remotePlayer.rageMode=data.rageMode;remotePlayer.hasHitThisSwing=data.hasHitThisSwing;}}else if(data.type==='round_result'){matchScore.p1=data.p1;matchScore.p2=data.p2;currentRound=data.round;roundActive=false;var msg=document.getElementById('message');var txt=document.getElementById('msg-text');var sub=document.getElementById('msg-sub');msg.style.display='block';msg.classList.add('show');if(data.winner==='p1'){txt.innerText='🏆 РАУНД ВЫИГРАН!';txt.style.color='#4cd137';}else if(data.winner==='p2'){txt.innerText='💀 РАУНД ПРОИГРАН';txt.style.color='#ff3333';}else{txt.innerText='🤝 НИЧЬЯ';txt.style.color='#ffcc00';}sub.innerText='Счёт: '+matchScore.p1+':'+matchScore.p2;if(data.matchOver){sub.innerText='МАТЧ ОКОНЧЕН! '+matchScore.p1+':'+matchScore.p2;msg.onclick=function(){msg.onclick=null;backToLobby();};}else{setTimeout(function(){msg.style.display='none';msg.classList.remove('show');startLevel();},2000);}}else if(data.type==='match_end'){matchScore.p1=data.p1;matchScore.p2=data.p2;}}
+function joinRoom(){var code=document.getElementById('room-code-input').value.trim().toUpperCase();if(code.length<5){showModal('❌ ОШИБКА','Введи 5 символов!');return;}if(peer){try{peer.destroy();}catch(e){}peer=null;}if(conn){try{conn.close();}catch(e){}conn=null;}var joinPeer=peer=new Peer({debug:0});var joinConn=null;var joinTimer=null;function joinFail(message){if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}showModal('❌ ОШИБКА',message);if(joinConn){try{joinConn.close();}catch(e){}}}joinPeer.on('open',function(){var fullId='tf-room-'+code;joinConn=conn=joinPeer.connect(fullId,{reliable:true});joinTimer=setTimeout(function(){if(joinConn&&!joinConn.open)joinFail('Не удалось подключиться к комнате за 15 секунд. Проверьте код и попробуйте создать новую комнату.');},15000);joinConn.on('open',function(){if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}isHost=false;isClient=true;multiplayerMode=true;selectedChar=null;selectedChar2=null;selectedLoc=null;playerReady=false;opponentReady=false;document.getElementById('join-info').style.display='none';showScreen('char-select');});joinConn.on('data',function(data){handleData(data);});joinConn.on('error',function(err){joinFail('Ошибка соединения: '+(err&&err.type?err.type:'неизвестная ошибка')+'. Попробуйте подключиться ещё раз.');});joinConn.on('close',function(){if(joinTimer){clearTimeout(joinTimer);joinTimer=null;}if(multiplayerMode){showModal('⚠️','ИГРОК ВЫШЕЛ ИЗ СЕТИ');toMenu();}});});joinPeer.on('error',function(err){if(err&&err.type==='peer-unavailable')joinFail('Комната не найдена! Проверь код.');else joinFail('Не удалось подключиться к серверу комнат: '+(err&&err.type?err.type:'неизвестная ошибка')+'.');});}
+function handleData(data){if(data.type==='char_select'){if(isHost)selectedChar2=data.charId;else selectedChar=data.charId;opponentReady=true;renderCharSelect();checkBothReady();}else if(data.type==='loc_select'){selectedLoc=data.locId;renderLocSelect();document.getElementById('start-fight-btn').disabled=false;}else if(data.type==='start_game'){startGame();}else if(data.type==='game_state'){if(remotePlayer){remotePlayer.x=data.x;remotePlayer.y=LOGICAL_GROUND_Y;remotePlayer.state=data.state;remotePlayer.facing=data.facing;remotePlayer.onGround=true;remotePlayer.timer=data.timer;remotePlayer.animTime=data.animTime;remotePlayer.rageMode=data.rageMode;remotePlayer.hasHitThisSwing=data.hasHitThisSwing;}}else if(data.type==='round_result'){matchScore.p1=data.p1;matchScore.p2=data.p2;currentRound=data.round;roundActive=false;var msg=document.getElementById('message');var txt=document.getElementById('msg-text');var sub=document.getElementById('msg-sub');msg.style.display='block';msg.classList.add('show');if(data.winner==='p1'){txt.innerText='🏆 РАУНД ВЫИГРАН!';txt.style.color='#4cd137';}else if(data.winner==='p2'){txt.innerText='💀 РАУНД ПРОИГРАН';txt.style.color='#ff3333';}else{txt.innerText='🤝 НИЧЬЯ';txt.style.color='#ffcc00';}sub.innerText='Счёт: '+matchScore.p1+':'+matchScore.p2;if(data.matchOver){sub.innerText='МАТЧ ОКОНЧЕН! '+matchScore.p1+':'+matchScore.p2;msg.onclick=function(){msg.onclick=null;backToLobby();};if(window.tfAddRematchButton)window.tfAddRematchButton(msg);}else{setTimeout(function(){msg.style.display='none';msg.classList.remove('show');startLevel();},2000);}}else if(data.type==='match_end'){matchScore.p1=data.p1;matchScore.p2=data.p2;}}
 function send(data){if(conn&&conn.open)conn.send(data);}
 function backFromCharSelect(){if(multiplayerMode){if(conn){try{conn.close();}catch(e){}conn=null;}if(peer){try{peer.destroy();}catch(e){}peer=null;}isHost=false;isClient=false;multiplayerMode=false;}showScreen('modes');}
 function getRankInfo(points){var p=Math.max(0,Number(points)||0),names=['Бронза','Серебро','Золото','Платина','Чемпион'];if(p>=1500)return{name:'UNREAL',division:'',index:15};var tier=Math.floor(p/300),division=Math.floor((p%300)/100)+1;return{name:names[Math.min(4,tier)],division:['I','II','III'][division-1],index:tier*3+division};}
@@ -951,6 +951,7 @@ if('serviceWorker' in navigator){var swReg=null;navigator.serviceWorker.register
 (function(){
 'use strict';
 var tfClient=window.supabase.createClient('https://vtseyhwjotltyutczqbj.supabase.co','sb_publishable_3NSE2MsSvAC3bVb799SmGg_tmAgD_pZ');
+window.tfClient=tfClient;window.tfGetSession=function(){return tfSession;};window.tfGetProfile=function(){return tfProfile;};
 var tfSession=null,tfProfile=null,tfAuthMode='login',tfBusy=false;
 var tfGameUrl='https://lobzakirill-star.github.io/tower-fight2/';
 function el(id){return document.getElementById(id);}
@@ -989,7 +990,9 @@ async function tfLoadFriends(){
   profiles.forEach(function(p){
    var fresh=p.last_seen?Date.now()-new Date(p.last_seen).getTime()<90000:false;
    var status=fresh?(p.presence_status==='in_battle'?'В бою':'В сети'):'Не в сети';
-   tfAppendFriendRow(listBox,p,status,[{label:'УДАЛИТЬ',kind:'secondary',run:function(){tfRemoveFriend(p.id);}}]);
+   var actions=[];if(fresh&&p.presence_status!=='in_battle')actions.push({label:'ВЫЗВАТЬ',kind:'gold',run:function(){window.tfStartInvite(p.id,p.nickname);}});
+   actions.push({label:'УДАЛИТЬ',kind:'secondary',run:function(){tfRemoveFriend(p.id);}});
+   tfAppendFriendRow(listBox,p,status,actions);
   });
   var incoming=await tfClient.from('friend_requests').select('id,sender_id,created_at').eq('receiver_id',uid).eq('status','pending').order('created_at',{ascending:false});
   if(incoming.error)throw incoming.error;
@@ -1048,5 +1051,116 @@ setInterval(function(){if(tfSession)tfClient.from('profiles').update({presence_s
 window.addEventListener('pagehide',function(){if(tfSession)tfClient.from('profiles').update({presence_status:'offline',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);});
 })();
 </script>
+
+<script>
+(function(){
+'use strict';
+var client=window.__tfClient||null;
+var activeInvite=null,incomingInvite=null,lastOpponent=null,inviteBusy=false,pollTimer=null,inviteChannel=null;
+function getClient(){return window.tfClient||client;}
+function getSession(){return window.tfGetSession?window.tfGetSession():null;}
+function getProfile(){return window.tfGetProfile?window.tfGetProfile():null;}
+function byId(id){return document.getElementById(id);}
+function ensureOverlay(){
+ if(byId('tf-invite-overlay'))return;
+ var style=document.createElement('style');style.textContent='#tf-invite-overlay{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;background:rgba(5,7,18,.72);backdrop-filter:blur(7px);padding:18px}#tf-invite-card{width:min(440px,94vw);padding:24px;border:1px solid rgba(115,190,255,.65);border-radius:16px;background:linear-gradient(145deg,#17233a,#10101d 70%);box-shadow:0 0 35px rgba(58,146,255,.25);text-align:center;color:#fff}#tf-invite-card h2{margin:0 0 10px;color:#b9dcff;letter-spacing:2px}#tf-invite-card p{color:#d3d9e8;line-height:1.5}#tf-invite-card .tf-invite-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}#tf-invite-card button{border:1px solid #6fa9e8;border-radius:8px;padding:11px 18px;font-weight:800;letter-spacing:1px;background:#1e4775;color:#fff;cursor:pointer}#tf-invite-card button.secondary{background:#292b38;border-color:#666}#tf-invite-card button:disabled{opacity:.5;cursor:wait}';
+ document.head.appendChild(style);
+ var overlay=document.createElement('div');overlay.id='tf-invite-overlay';overlay.innerHTML='<div id="tf-invite-card" role="dialog" aria-modal="true"><h2 id="tf-invite-title">ВЫЗОВ НА БОЙ</h2><p id="tf-invite-text"></p><div class="tf-invite-actions" id="tf-invite-actions"></div></div>';document.body.appendChild(overlay);
+}
+function showOverlay(title,text,buttons){
+ ensureOverlay();byId('tf-invite-title').textContent=title;byId('tf-invite-text').textContent=text;
+ var box=byId('tf-invite-actions');box.innerHTML='';
+ buttons.forEach(function(item){var b=document.createElement('button');b.textContent=item.label;if(item.secondary)b.className='secondary';b.onclick=item.run;box.appendChild(b);});
+ byId('tf-invite-overlay').style.display='flex';
+ try{if(typeof playSound==='function')playSound('click');}catch(e){}
+}
+function hideOverlay(){if(byId('tf-invite-overlay'))byId('tf-invite-overlay').style.display='none';}
+function note(msg){var n=byId('tf-friends-note');if(n)n.textContent=msg;}
+async function checkActive(){
+ var cl=getClient(),s=getSession();if(!cl||!s)return null;
+ var r=await cl.from('match_invites').select('id,sender_id,receiver_id,status,room_code,created_at').eq('status','pending').or('sender_id.eq.'+s.user.id+',receiver_id.eq.'+s.user.id).order('created_at',{ascending:false}).limit(5);
+ if(r.error)throw r.error;
+ var now=Date.now();return (r.data||[]).find(function(x){return now-new Date(x.created_at).getTime()<30000;})||null;
+}
+async function sendInvite(targetId,targetName){
+ var cl=getClient(),s=getSession();if(!cl||!s||inviteBusy)return;
+ inviteBusy=true;note('Готовим комнату для вызова…');
+ try{
+  var existing=await checkActive();if(existing)throw new Error('У тебя уже есть активное приглашение. Дождись ответа или отмени его.');
+  if(typeof window.createRoom!=='function')throw new Error('Онлайн-комната сейчас недоступна.');
+  window.createRoom();
+  var code='',started=Date.now();
+  while(Date.now()-started<12000){await new Promise(function(resolve){setTimeout(resolve,150);});var node=byId('room-code-display');if(node&&/^[A-Z0-9]{5}$/.test(node.textContent.trim())){code=node.textContent.trim();break;}}
+  if(!code)throw new Error('Не удалось создать комнату. Попробуй ещё раз.');
+  var room=byId('room-info');if(room)room.style.display='none';
+  var ins=await cl.from('match_invites').insert({sender_id:s.user.id,receiver_id:targetId,status:'pending',room_code:code}).select('id').single();
+  if(ins.error)throw ins.error;
+  activeInvite=ins.data.id;lastOpponent={id:targetId,nickname:targetName||'Друг'};
+  showOverlay('ВЫЗОВ ОТПРАВЛЕН','Ожидаем ответа от '+(targetName||'друга')+'. Приглашение действует 30 секунд.',[
+   {label:'ОТМЕНИТЬ',secondary:true,run:cancelInvite}
+  ]);
+  var inviteId=activeInvite;
+  var start=Date.now();var timer=setInterval(async function(){
+   if(activeInvite!==inviteId){clearInterval(timer);return;}
+   if(Date.now()-start>=30000){clearInterval(timer);await cancelInvite(true);return;}
+   var q=await cl.from('match_invites').select('status').eq('id',inviteId).maybeSingle();
+   if(q.data&&q.data.status==='accepted'){clearInterval(timer);activeInvite=null;hideOverlay();note('Игрок принял вызов. Подключаем…');}
+   else if(q.data&&q.data.status==='rejected'){clearInterval(timer);activeInvite=null;hideOverlay();note('Игрок отклонил приглашение.');if(byId('room-info'))byId('room-info').style.display='none';}
+  },1200);
+ }catch(e){if(typeof window.cancelRoom==='function')window.cancelRoom();hideOverlay();note(e.message||'Не удалось отправить приглашение.');}
+ finally{inviteBusy=false;}
+}
+async function cancelInvite(expired){
+ var cl=getClient();if(activeInvite&&cl){try{await cl.from('match_invites').delete().eq('id',activeInvite);}catch(e){}}
+ activeInvite=null;hideOverlay();if(typeof window.cancelRoom==='function')window.cancelRoom();if(expired)note('Время приглашения истекло.');else note('Приглашение отменено.');
+}
+async function handleIncoming(row){
+ if(incomingInvite||activeInvite)return;
+ if(Date.now()-new Date(row.created_at).getTime()>=30000){await getClient().from('match_invites').update({status:'rejected',responded_at:new Date().toISOString()}).eq('id',row.id).eq('status','pending');return;}
+ var p=await getClient().from('profiles').select('nickname').eq('id',row.sender_id).maybeSingle();
+ var name=p.data&&p.data.nickname?p.data.nickname:'Друг';incomingInvite=row;lastOpponent={id:row.sender_id,nickname:name};
+ showOverlay('ТЕБЯ ВЫЗЫВАЮТ НА БОЙ',name+' приглашает тебя на дружеский онлайн-бой. У тебя 30 секунд на ответ.',[
+  {label:'ПРИНЯТЬ',run:function(){acceptInvite(row);}},
+  {label:'ОТКЛОНИТЬ',secondary:true,run:function(){rejectInvite(row);}}
+ ]);
+}
+async function acceptInvite(row){
+ var cl=getClient();if(!cl)return;
+ var u=await cl.from('match_invites').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',row.id).eq('receiver_id',getSession().user.id).eq('status','pending');
+ if(u.error){note('Не удалось принять вызов: '+u.error.message);hideOverlay();incomingInvite=null;return;}
+ incomingInvite=null;hideOverlay();
+ var input=byId('room-code-input');if(input)input.value=row.room_code||'';
+ if(typeof window.joinRoom==='function')window.joinRoom();
+}
+async function rejectInvite(row){
+ var cl=getClient();await cl.from('match_invites').update({status:'rejected',responded_at:new Date().toISOString()}).eq('id',row.id).eq('receiver_id',getSession().user.id).eq('status','pending');
+ incomingInvite=null;hideOverlay();note('Приглашение отклонено.');
+}
+async function pollIncoming(){
+ var cl=getClient(),s=getSession();if(!cl||!s||incomingInvite||activeInvite)return;
+ var r=await cl.from('match_invites').select('id,sender_id,receiver_id,status,room_code,created_at').eq('receiver_id',s.user.id).eq('status','pending').order('created_at',{ascending:false}).limit(1);
+ if(!r.error&&r.data&&r.data[0])await handleIncoming(r.data[0]);
+}
+function startListening(){
+ var cl=getClient(),s=getSession();if(!cl||!s)return;
+ if(inviteChannel){try{cl.removeChannel(inviteChannel);}catch(e){}}
+ inviteChannel=cl.channel('tf-match-invites-'+s.user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'match_invites',filter:'receiver_id=eq.'+s.user.id},function(payload){handleIncoming(payload.new);}).subscribe();
+ pollIncoming();if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(pollIncoming,3500);
+}
+window.tfStartInvite=function(id,name){sendInvite(id,name);};
+window.tfAddRematchButton=function(msg){
+ if(!lastOpponent||msg.querySelector('.tf-rematch-btn'))return;
+ var b=document.createElement('button');b.className='btn small gold tf-rematch-btn';b.textContent='РЕВАНШ';
+ b.style.cssText='display:block;margin:14px auto 0;position:relative;z-index:2';
+ b.onclick=function(e){e.stopPropagation();if(msg)msg.onclick=null;sendInvite(lastOpponent.id,lastOpponent.nickname);};
+ msg.appendChild(b);
+};
+ensureOverlay();
+var oldAuth=window.tfOnAuthReady;
+startListening();
+setInterval(function(){if(getSession()&&!inviteChannel)startListening();},5000);
+})();
+</script>
+
 </body>
 </html>
