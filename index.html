@@ -1188,8 +1188,8 @@ ensureOverlay();
 var authClient=getClient();
 if(authClient&&authClient.auth&&authClient.auth.onAuthStateChange){
  var authResult=authClient.auth.onAuthStateChange(function(event,session){
-  if(session&&session.user){startListening();pollIncoming();}
-  else if(event==='SIGNED_OUT'){stopListening();}
+  if(session&&session.user){setTimeout(function(){startListening();pollIncoming();},0);}
+  else if(event==='SIGNED_OUT'){setTimeout(stopListening,0);}
  });
  authSubscription=authResult&&authResult.data?authResult.data.subscription:null;
 }
