@@ -1088,6 +1088,8 @@ async function sendInvite(targetId,targetName){
  try{
   var existing=await checkActive();if(existing)throw new Error('У тебя уже есть активное приглашение. Дождись ответа или отмени его.');
   if(typeof window.createRoom!=='function')throw new Error('Онлайн-комната сейчас недоступна.');
+  var oldCode=byId('room-code-display');if(oldCode)oldCode.textContent='';
+  var oldRoom=byId('room-info');if(oldRoom)oldRoom.style.display='none';
   window.createRoom();
   var code='',started=Date.now();
   while(Date.now()-started<12000){await new Promise(function(resolve){setTimeout(resolve,150);});var node=byId('room-code-display');if(node&&/^[A-Z0-9]{5}$/.test(node.textContent.trim())){code=node.textContent.trim();break;}}
