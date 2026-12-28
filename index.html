@@ -481,6 +481,49 @@ body[data-tf-theme="light"] .modal-text{color:#263654!important}
 body[data-tf-theme="light"] #tf-theme-toggle{background:rgba(255,255,255,.92);border-color:#9cabc7;color:#273858}
 body.tf-in-game #tf-theme-toggle{display:none}
 
+
+/* === THEME PATCH: full-height menu backdrop + pearl light mode === */
+html:has(body[data-tf-theme="light"]),body[data-tf-theme="light"]{background:#eee9fb!important;color:#29304a!important}
+body[data-tf-theme="light"] #main-menu,
+body[data-tf-theme="light"] .screen#main-menu{background:linear-gradient(145deg,#eeeaff 0%,#f8eefa 48%,#fff0df 100%)!important;color:#29304a!important}
+body[data-tf-theme="light"] #main-menu>.animated-bg{
+ position:fixed!important;inset:0!important;width:100%!important;height:100%!important;min-height:100vh;min-height:100dvh;
+ background:
+ radial-gradient(ellipse at 12% 18%,rgba(255,255,255,.96) 0%,rgba(255,255,255,0) 42%),
+ radial-gradient(ellipse at 88% 22%,rgba(255,190,218,.58) 0%,transparent 38%),
+ radial-gradient(ellipse at 52% 92%,rgba(190,190,255,.52) 0%,transparent 48%),
+ linear-gradient(135deg,#e9eaff 0%,#f7eafa 48%,#fff0df 100%)!important;
+ opacity:1!important;z-index:0!important;pointer-events:none!important
+}
+body[data-tf-theme="light"] #main-menu:before,
+body[data-tf-theme="light"] #main-menu:after{background:rgba(255,255,255,.34)!important;border:1px solid rgba(255,255,255,.55)!important;box-shadow:0 0 70px rgba(183,160,255,.2)!important;opacity:.7!important;pointer-events:none!important}
+body[data-tf-theme="light"] .mode-card{
+ background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(250,244,255,.84) 58%,rgba(255,248,237,.9))!important;
+ color:#29304a!important;border:1px solid color-mix(in srgb,var(--accent) 38%,#fff)!important;
+ box-shadow:0 12px 30px rgba(104,91,145,.13),inset 0 1px 0 rgba(255,255,255,.95)!important;
+ backdrop-filter:blur(16px) saturate(1.18)!important
+}
+body[data-tf-theme="light"] .mode-card:before{opacity:.17!important;filter:blur(18px)!important}
+body[data-tf-theme="light"] .mode-card:after{height:4px!important;opacity:1!important}
+body[data-tf-theme="light"] .mode-card strong{color:#28314f!important;text-shadow:0 1px 0 rgba(255,255,255,.9)}
+body[data-tf-theme="light"] .mode-description{color:#626783!important}
+body[data-tf-theme="light"] .mode-index{color:#8586a2!important}
+body[data-tf-theme="light"] .mode-heading .section-title{color:#33345e!important;text-shadow:0 3px 14px rgba(155,132,205,.2)!important}
+body[data-tf-theme="light"] #tf-menu-kicker,
+body[data-tf-theme="light"] #tf-menu-footer,
+body[data-tf-theme="light"] .mode-footnote{color:#77718f!important}
+body[data-tf-theme="light"] .tf-daily-card{background:linear-gradient(115deg,rgba(255,255,255,.92),rgba(246,237,255,.94) 58%,rgba(255,243,224,.95))!important;border-color:rgba(190,151,82,.48)!important;box-shadow:0 10px 28px rgba(111,91,151,.14)!important;color:#34314e!important}
+body[data-tf-theme="light"] .tf-daily-card *{color:#34314e}
+body[data-tf-theme="light"] .menu-buttons .btn{box-shadow:0 7px 18px rgba(110,84,150,.16)!important}
+body[data-tf-theme="light"] #tf-theme-toggle{
+ background:linear-gradient(120deg,#fffdf7,#f1eaff 58%,#ffeaf1)!important;
+ border:1px solid rgba(154,133,190,.48)!important;color:#4b4269!important;
+ box-shadow:0 7px 22px rgba(107,83,151,.18),inset 0 1px 0 #fff!important
+}
+body[data-tf-theme="light"] .section-title,
+body[data-tf-theme="light"] .game-subtitle{color:#454267!important}
+body[data-tf-theme="light"] .mode-card:hover{box-shadow:0 17px 38px rgba(104,91,145,.2),0 0 24px color-mix(in srgb,var(--accent) 16%,transparent)!important}
+
 </style>
 </head>
 <body>
@@ -1361,7 +1404,7 @@ setInterval(function(){if(getSession()){if(!inviteChannel)startListening();if(!p
     var meta=document.querySelector('meta[name="theme-color"]');
     if(meta)meta.setAttribute('content',theme==='light'?'#ffffff':(theme==='gray'?'#777777':'#050505'));
     var b=document.getElementById('tf-theme-toggle');
-    if(b)b.textContent=theme==='dark'?'☀ БЕЛАЯ ТЕМА':(theme==='light'?'◐ СЕРАЯ ТЕМА':'● ЧЁРНАЯ ТЕМА');
+    if(b)b.textContent=theme==='dark'?'● ЧЁРНАЯ ТЕМА':(theme==='light'?'✦ ЖЕМЧУЖНАЯ ТЕМА':'◐ СЕРАЯ ТЕМА');
   }
   function init(){
     if(!document.getElementById('tf-theme-toggle')){
