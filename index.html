@@ -880,6 +880,16 @@ function updateEnemyAI(e,dt){
  var blockActive=e.state==='block';
  if(blockActive){e.timer-=dt;if(e.timer<=0){e.state='idle';e.blockCooldown=ranked?Math.max(.42,.9-rankTier*.025):.9;}else{return;}}
  e.blockCooldown=Math.max(0,(e.blockCooldown||0)-dt);
+ // Ranked corner escape: when pinned near an edge, burst past the player instead of accepting a corner combo.
+ e.cornerEscapeCooldown=Math.max(0,(e.cornerEscapeCooldown||0)-dt);
+ var nearWall=e.x<78||e.x>W-e.w-78;
+ if(ranked&&nearWall&&dist<158&&e.cornerEscapeCooldown<=0&&e.state!=='hit'&&e.state!=='dead'){
+  var escapeX=target.x+dir*(e.w+18);
+  e.x=Math.max(8,Math.min(W-e.w,escapeX));
+  e.facing=dir;e.vx=dir*e.speed*3.25;e.state='dash';e.timer=.28;e.cornerEscapeCooldown=3.1;e.dashCooldown=Math.max(e.dashCooldown||0,1.0);
+  for(var ce=0;ce<16;ce++)particles.push({x:e.x+(dir<0?e.w:0),y:e.y-48,vx:-dir*(80+Math.random()*180),vy:(Math.random()-.5)*110,life:.48,color:'#7deaff',size:4+Math.random()*3,grav:0,glow:true});
+  playSound('dash');return;
+ }
  var ranged=e.style==='ranged',tele=e.style==='teleport',zombie=e.style==='zombie';
  var ideal=ranged?Math.max(145,190-rankTier*2):(zombie?54:Math.max(62,82-rankTier));
  if(e.aiThinkTimer<=0){
