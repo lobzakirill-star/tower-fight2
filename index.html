@@ -412,6 +412,17 @@ button:focus-visible,.btn:focus-visible,.game-btn:focus-visible,.shop-tab:focus-
 #main-menu .tf-daily-progress i{background:rgba(255,255,255,.22)}
 #main-menu #tf-menu-kicker{color:#e1e4ff}
 @media(max-height:650px){#main-menu .tf-daily-card{margin:7px auto 2px}}
+
+/* Fix: keep the menu backdrop covering the entire viewport while the menu scrolls. */
+#main-menu{background:#080914}
+#main-menu>.animated-bg{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;z-index:0;pointer-events:none;background:
+ radial-gradient(ellipse at 50% 8%,rgba(255,224,130,.28),transparent 38%),
+ radial-gradient(ellipse at 12% 18%,rgba(80,190,255,.25),transparent 38%),
+ radial-gradient(ellipse at 88% 14%,rgba(255,100,170,.22),transparent 36%),
+ linear-gradient(180deg,#30395f 0%,#252443 34%,#141426 66%,#080914 100%) !important}
+#main-menu:before{top:-22vw;left:-15vw}
+#main-menu:after{bottom:-30vw;right:-15vw}
+
 </style>
 </head>
 <body>
