@@ -522,6 +522,21 @@ body[data-tf-theme="light"] #tf-theme-toggle{
 }
 body[data-tf-theme="light"] .section-title,
 body[data-tf-theme="light"] .game-subtitle{color:#454267!important}
+
+/* Магазин: панель вкладок подстраивается под выбранную тему. */
+body[data-tf-theme="light"] #shop .shop-tabs{background:linear-gradient(180deg,rgba(244,239,255,.98) 0%,rgba(255,249,253,.94) 76%,rgba(255,249,253,0) 100%)!important;border-bottom:1px solid rgba(133,116,177,.18);backdrop-filter:blur(12px)}
+body[data-tf-theme="light"] #shop .shop-tab{background:rgba(255,255,255,.78)!important;border-color:rgba(112,99,155,.28)!important;color:#4b4269!important}
+body[data-tf-theme="light"] #shop .shop-tab.active{background:linear-gradient(135deg,#e9ddff,#ffe5ef)!important;border-color:#a88bd6!important;color:#40345f!important;box-shadow:0 4px 14px rgba(139,112,190,.18)}
+body[data-tf-theme="gray"] #shop .shop-tabs{background:linear-gradient(180deg,rgba(105,105,105,.98) 0%,rgba(135,135,135,.94) 76%,rgba(135,135,135,0) 100%)!important;border-bottom:1px solid rgba(40,40,40,.22);backdrop-filter:blur(12px)}
+body[data-tf-theme="gray"] #shop .shop-tab{background:rgba(225,225,225,.2)!important;border-color:rgba(40,40,40,.28)!important;color:#242424!important}
+body[data-tf-theme="gray"] #shop .shop-tab.active{background:linear-gradient(135deg,#dedede,#aaa)!important;border-color:#555!important;color:#171717!important;box-shadow:0 4px 14px rgba(0,0,0,.16)}
+body[data-tf-theme="dark"] #shop .shop-tabs{background:linear-gradient(180deg,rgba(5,5,5,.99) 0%,rgba(17,17,17,.96) 76%,rgba(17,17,17,0) 100%)!important;border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(12px)}
+body[data-tf-theme="dark"] #shop .shop-tab{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.16)!important;color:#eee!important}
+body[data-tf-theme="dark"] #shop .shop-tab.active{background:linear-gradient(135deg,#40172f,#76204a)!important;border-color:#ff6ba6!important;color:#fff!important;box-shadow:0 4px 16px rgba(255,0,102,.18)}
+/* Замок расположен поверх превью, а не над карточкой отдельно. */
+#shop-content .lock-icon{top:24px;right:22px;z-index:7;width:30px;height:30px;border:1px solid rgba(255,255,255,.35);box-shadow:0 3px 10px rgba(0,0,0,.28)}
+#shop-content .lock-icon .mini-ui-icon{width:20px;height:20px}
+@media(max-width:700px){#shop-content .lock-icon{top:19px;right:17px;width:27px;height:27px}}
 body[data-tf-theme="light"] .mode-card:hover{box-shadow:0 17px 38px rgba(104,91,145,.2),0 0 24px color-mix(in srgb,var(--accent) 16%,transparent)!important}
 
 </style>
