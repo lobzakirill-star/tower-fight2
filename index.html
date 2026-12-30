@@ -1272,7 +1272,7 @@ TfRealtimePeer.prototype._newConnection=function(remoteId,side){
  var conn=new TfRTCConnection(this,remoteId,side),pc;
  try{pc=new RTCPeerConnection({iceServers:this.iceServers,sdpSemantics:'unified-plan'});}catch(e){this.emit('error',{type:'network',message:'WebRTC не поддерживается этим браузером'});return conn;}
  conn.pc=pc;var self=this;
- pc.onicecandidate=function(event){if(event.candidate)self._sendSignal({kind:'candidate',from:self.localId,to:remoteId,candidate:event.candidate}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});};
+ pc.onicecandidate=function(event){if(event.candidate)self._sendSignal({kind:'candidate',from:self.localId,to:conn.remoteId,candidate:event.candidate}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});};
  pc.onconnectionstatechange=function(){if(pc.connectionState==='failed'){conn.emit('error',{type:'webrtc',message:'Не удалось установить прямое соединение. Возможно, сети требуется TURN.'});}else if(pc.connectionState==='closed'&&!conn.closed){conn.close();}};
  this.connections.push(conn);return conn;
 };
