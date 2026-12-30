@@ -1220,6 +1220,7 @@ function tfFetchWithTimeout(input,init){
   throw error;
  }).finally(function(){clearTimeout(timer);});
 }
+if(!window.supabase||!window.supabase.createClient){window.openOnlineMode=function(){showModal('СЕТЬ НЕДОСТУПНА','Сетевой модуль не загрузился. Одиночная игра против ИИ доступна офлайн.');};window.openAccountScreen=function(){showModal('АККАУНТ НЕДОСТУПЕН','Для аккаунта нужно подключение к интернету. Одиночная игра доступна офлайн.');};console.warn('[TOWER FIGHT] Supabase client library did not load; offline game remains available.');return;}
 var tfClient=window.supabase.createClient('https://vtseyhwjotltyutczqbj.supabase.co','sb_publishable_3NSE2MsSvAC3bVb799SmGg_tmAgD_pZ',{global:{fetch:tfFetchWithTimeout}});
 window.tfClient=tfClient;window.tfGetSession=function(){return tfSession;};window.tfGetProfile=function(){return tfProfile;};
 function TfRTCConnection(peer,remoteId,side){
