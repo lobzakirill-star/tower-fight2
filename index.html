@@ -1252,12 +1252,13 @@ TfRealtimePeer.prototype.on=function(name,fn){(this.handlers[name]||(this.handle
 TfRealtimePeer.prototype.emit=function(name,value){(this.handlers[name]||[]).slice().forEach(function(fn){try{fn(value);}catch(e){console.warn('[TOWER FIGHT] Peer event:',e);}});};
 TfRealtimePeer.prototype._subscribeRoom=function(){
  var self=this;if(!window.tfClient||!this.roomId){this.emit('error',{type:'network',message:'Supabase Realtime недоступен'});return;}
- if(this.channel){try{window.tfClient.removeChannel(this.channel);}catch(e){}}
+ if(this.channel){var oldChannel=this.channel;this.channel=null;try{window.tfClient.removeChannel(oldChannel);}catch(e){}}
  this.open=false;
- this.channel=window.tfClient.channel('tf-room-'+this.roomId,{config:{broadcast:{self:false},private:false}})
-  .on('broadcast',{event:'signal'},function(message){self._onSignal(message&&message.payload?message.payload:message);})
+ var channel=window.tfClient.channel('tf-room-'+this.roomId,{config:{broadcast:{self:false},private:false}});
+ this.channel=channel;
+ channel.on('broadcast',{event:'signal'},function(message){self._onSignal(message&&message.payload?message.payload:message);})
   .subscribe(function(status,error){
-   if(self.destroyed)return;
+   if(self.destroyed||self.channel!==channel)return;
    if(status==='SUBSCRIBED'){self.open=true;self.disconnected=false;self.emit('open',self.id||self.localId);}
    else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){self.disconnected=true;self.emit('error',{type:'network',message:error&&error.message?error.message:'Realtime '+status});}
   });
@@ -1272,7 +1273,7 @@ TfRealtimePeer.prototype._newConnection=function(remoteId,side){
  var conn=new TfRTCConnection(this,remoteId,side),pc;
  try{pc=new RTCPeerConnection({iceServers:this.iceServers,sdpSemantics:'unified-plan'});}catch(e){this.emit('error',{type:'network',message:'WebRTC не поддерживается этим браузером'});return conn;}
  conn.pc=pc;var self=this;
- pc.onicecandidate=function(event){if(event.candidate)self._sendSignal({kind:'candidate',from:self.localId,to:conn.remoteId,candidate:event.candidate}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});};
+ pc.onicecandidate=function(event){if(event.candidate){var candidate=event.candidate.toJSON?event.candidate.toJSON():{candidate:event.candidate.candidate,sdpMid:event.candidate.sdpMid,sdpMLineIndex:event.candidate.sdpMLineIndex,usernameFragment:event.candidate.usernameFragment};self._sendSignal({kind:'candidate',from:self.localId,to:conn.remoteId,candidate:candidate}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});}};
  pc.onconnectionstatechange=function(){if(pc.connectionState==='failed'){conn.emit('error',{type:'webrtc',message:'Не удалось установить прямое соединение. Возможно, сети требуется TURN.'});}else if(pc.connectionState==='closed'&&!conn.closed){conn.close();}};
  this.connections.push(conn);return conn;
 };
@@ -1291,7 +1292,7 @@ TfRealtimePeer.prototype._onSignal=async function(message){
    if(!hostConn.pc)return;
    var dc=hostConn.pc.createDataChannel('tf-game',{ordered:true});hostConn.attachDataChannel(dc);
    var offer=await hostConn.pc.createOffer();await hostConn.pc.setLocalDescription(offer);
-   await this._sendSignal({kind:'offer',from:this.localId,to:message.from,description:hostConn.pc.localDescription});
+   var hostDescription=hostConn.pc.localDescription;await this._sendSignal({kind:'offer',from:this.localId,to:message.from,description:hostDescription.toJSON?hostDescription.toJSON():{type:hostDescription.type,sdp:hostDescription.sdp}});
    return;
   }
   if(message.kind==='offer'&&!this.isHost){
@@ -1300,7 +1301,7 @@ TfRealtimePeer.prototype._onSignal=async function(message){
    var self=this;clientConn.pc.ondatachannel=function(event){clientConn.attachDataChannel(event.channel);};
    await clientConn.pc.setRemoteDescription(message.description);await this._flushCandidates(clientConn);
    var answer=await clientConn.pc.createAnswer();await clientConn.pc.setLocalDescription(answer);
-   await this._sendSignal({kind:'answer',from:this.localId,to:message.from,description:clientConn.pc.localDescription});
+   var clientDescription=clientConn.pc.localDescription;await this._sendSignal({kind:'answer',from:this.localId,to:message.from,description:clientDescription.toJSON?clientDescription.toJSON():{type:clientDescription.type,sdp:clientDescription.sdp}});
    return;
   }
   var conn=this.connections.find(function(c){return c.remoteId===message.from&&!c.closed;})||this.connection;
@@ -1316,15 +1317,14 @@ TfRealtimePeer.prototype._onSignal=async function(message){
 TfRealtimePeer.prototype.connect=function(peerId){
  var self=this,room=String(peerId||'').replace(/^tf-room-/,'');
  this.roomId=room;var conn=this.connection=this._newConnection('pending-host','client');
- if(!this.channel){
-  this.channel=window.tfClient.channel('tf-room-'+room,{config:{broadcast:{self:false},private:false}})
-   .on('broadcast',{event:'signal'},function(message){self._onSignal(message&&message.payload?message.payload:message);})
-   .subscribe(function(status,error){
-    if(self.destroyed)return;
-    if(status==='SUBSCRIBED'){self.open=true;self._sendSignal({kind:'join',from:self.localId}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});}
-    else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')self.emit('error',{type:'network',message:error&&error.message?error.message:'Realtime '+status});
-   });
- }else this._sendSignal({kind:'join',from:this.localId}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});
+ var channel=window.tfClient.channel('tf-room-'+room,{config:{broadcast:{self:false},private:false}});
+ this.channel=channel;
+ channel.on('broadcast',{event:'signal'},function(message){self._onSignal(message&&message.payload?message.payload:message);})
+  .subscribe(function(status,error){
+   if(self.destroyed||self.channel!==channel)return;
+   if(status==='SUBSCRIBED'){self.open=true;self._sendSignal({kind:'join',from:self.localId}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});}
+   else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')self.emit('error',{type:'network',message:error&&error.message?error.message:'Realtime '+status});
+  });
  return conn;
 };
 TfRealtimePeer.prototype.reconnect=function(){if(this.destroyed)return;this.disconnected=false;this._subscribeRoom();};
