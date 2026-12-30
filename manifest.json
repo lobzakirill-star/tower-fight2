@@ -1,0 +1,19 @@
+{
+  "name": "TOWER FIGHT: CHAMPIONSHIP",
+  "short_name": "TOWER FIGHT",
+  "description": "Fighting game with offline single-player mode",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080014",
+  "theme_color": "#1a0033",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
