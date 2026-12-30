@@ -1,9 +1,8 @@
 /* TOWER FIGHT offline app shell */
 'use strict';
-var CACHE_NAME='tower-fight-shell-v1';
+var CACHE_NAME='tower-fight-shell-v2';
 var SHELL_URLS=['./','./index.html','./manifest.json','./icon.png'];
 var REMOTE_SCRIPTS=[
- 'https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js',
  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
 ];
 self.addEventListener('install',function(event){
