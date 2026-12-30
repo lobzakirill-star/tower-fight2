@@ -12,7 +12,6 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png" type="image/png">
-<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 html,body{width:100%;height:100%;background:#000;overflow:hidden;position:fixed;top:0;left:0;right:0;bottom:0;font-family:'Arial Black',Arial,sans-serif;color:#fff}
@@ -1223,6 +1222,120 @@ function tfFetchWithTimeout(input,init){
 }
 var tfClient=window.supabase.createClient('https://vtseyhwjotltyutczqbj.supabase.co','sb_publishable_3NSE2MsSvAC3bVb799SmGg_tmAgD_pZ',{global:{fetch:tfFetchWithTimeout}});
 window.tfClient=tfClient;window.tfGetSession=function(){return tfSession;};window.tfGetProfile=function(){return tfProfile;};
+function TfRTCConnection(peer,remoteId,side){
+ this.peer=peer;this.remoteId=remoteId;this.side=side;this.open=false;this.closed=false;this.pc=null;this.dataChannel=null;this.handlers={};this.pendingCandidates=[];
+}
+TfRTCConnection.prototype.on=function(name,fn){(this.handlers[name]||(this.handlers[name]=[])).push(fn);return this;};
+TfRTCConnection.prototype.emit=function(name,value){(this.handlers[name]||[]).slice().forEach(function(fn){try{fn(value);}catch(e){console.warn('[TOWER FIGHT] RTC handler:',e);}});};
+TfRTCConnection.prototype.send=function(data){if(!this.open||!this.dataChannel||this.dataChannel.readyState!=='open')return false;try{this.dataChannel.send(JSON.stringify(data));return true;}catch(e){this.emit('error',{type:'webrtc',message:e.message});return false;}};
+TfRTCConnection.prototype.attachDataChannel=function(channel){
+ var self=this;this.dataChannel=channel;
+ channel.onopen=function(){if(self.closed)return;self.open=true;self.emit('open');};
+ channel.onmessage=function(event){try{self.emit('data',JSON.parse(event.data));}catch(e){self.emit('data',event.data);}};
+ channel.onerror=function(){self.emit('error',{type:'webrtc',message:'Ошибка канала передачи данных'});};
+ channel.onclose=function(){self.open=false;if(!self.closed){self.closed=true;self.emit('close');}};
+};
+TfRTCConnection.prototype.close=function(){
+ if(this.closed)return;this.closed=true;this.open=false;
+ try{if(this.dataChannel)this.dataChannel.close();}catch(e){}
+ try{if(this.pc)this.pc.close();}catch(e){}
+ this.emit('close');
+};
+function TfRealtimePeer(idOrOptions,options){
+ this.isHost=typeof idOrOptions==='string';this.id=this.isHost?idOrOptions:null;this.localId=this.isHost?idOrOptions:('tf-client-'+Math.random().toString(36).slice(2,12));this.roomId=this.isHost?idOrOptions.replace(/^tf-room-/,''):null;this.options=options||{};this.handlers={};this.connections=[];this.connection=null;this.channel=null;this.open=false;this.destroyed=false;this.disconnected=false;this.pendingSignals=[];
+ this.iceServers=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}];
+ var self=this;
+ if(this.isHost)this._subscribeRoom();
+ else setTimeout(function(){if(!self.destroyed){self.open=true;self.emit('open',self.localId);}},0);
+}
+TfRealtimePeer.prototype.on=function(name,fn){(this.handlers[name]||(this.handlers[name]=[])).push(fn);return this;};
+TfRealtimePeer.prototype.emit=function(name,value){(this.handlers[name]||[]).slice().forEach(function(fn){try{fn(value);}catch(e){console.warn('[TOWER FIGHT] Peer event:',e);}});};
+TfRealtimePeer.prototype._subscribeRoom=function(){
+ var self=this;if(!window.tfClient||!this.roomId){this.emit('error',{type:'network',message:'Supabase Realtime недоступен'});return;}
+ if(this.channel){try{window.tfClient.removeChannel(this.channel);}catch(e){}}
+ this.open=false;
+ this.channel=window.tfClient.channel('tf-room-'+this.roomId,{config:{broadcast:{self:false},private:false}})
+  .on('broadcast',{event:'signal'},function(message){self._onSignal(message&&message.payload?message.payload:message);})
+  .subscribe(function(status,error){
+   if(self.destroyed)return;
+   if(status==='SUBSCRIBED'){self.open=true;self.disconnected=false;self.emit('open',self.id||self.localId);}
+   else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){self.disconnected=true;self.emit('error',{type:'network',message:error&&error.message?error.message:'Realtime '+status});}
+  });
+};
+TfRealtimePeer.prototype._sendSignal=function(message){
+ if(!this.channel||this.destroyed)return Promise.reject(new Error('Комната не подключена'));
+ return this.channel.send({type:'broadcast',event:'signal',payload:message}).then(function(result){
+  if(result&&result==='error')throw new Error('Realtime broadcast rejected');return result;
+ });
+};
+TfRealtimePeer.prototype._newConnection=function(remoteId,side){
+ var conn=new TfRTCConnection(this,remoteId,side),pc;
+ try{pc=new RTCPeerConnection({iceServers:this.iceServers,sdpSemantics:'unified-plan'});}catch(e){this.emit('error',{type:'network',message:'WebRTC не поддерживается этим браузером'});return conn;}
+ conn.pc=pc;var self=this;
+ pc.onicecandidate=function(event){if(event.candidate)self._sendSignal({kind:'candidate',from:self.localId,to:remoteId,candidate:event.candidate}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});};
+ pc.onconnectionstatechange=function(){if(pc.connectionState==='failed'){conn.emit('error',{type:'webrtc',message:'Не удалось установить прямое соединение. Возможно, сети требуется TURN.'});}else if(pc.connectionState==='closed'&&!conn.closed){conn.close();}};
+ this.connections.push(conn);return conn;
+};
+TfRealtimePeer.prototype._flushCandidates=async function(conn){
+ if(!conn.pc||!conn.pc.remoteDescription)return;
+ var queued=conn.pendingCandidates.splice(0);
+ for(var i=0;i<queued.length;i++){try{await conn.pc.addIceCandidate(queued[i]);}catch(e){console.warn('[TOWER FIGHT] ICE candidate:',e.message);}}
+};
+TfRealtimePeer.prototype._onSignal=async function(message){
+ if(!message||this.destroyed)return;
+ if(message.to&&message.to!==this.localId)return;
+ try{
+  if(message.kind==='join'&&this.isHost){
+   if(this.connections.some(function(c){return c.remoteId===message.from&&!c.closed;}))return;
+   var hostConn=this._newConnection(message.from,'host');this.emit('connection',hostConn);
+   if(!hostConn.pc)return;
+   var dc=hostConn.pc.createDataChannel('tf-game',{ordered:true});hostConn.attachDataChannel(dc);
+   var offer=await hostConn.pc.createOffer();await hostConn.pc.setLocalDescription(offer);
+   await this._sendSignal({kind:'offer',from:this.localId,to:message.from,description:hostConn.pc.localDescription});
+   return;
+  }
+  if(message.kind==='offer'&&!this.isHost){
+   var clientConn=this.connection||this._newConnection(message.from,'client');this.connection=clientConn;clientConn.remoteId=message.from;
+   if(!clientConn.pc)return;
+   var self=this;clientConn.pc.ondatachannel=function(event){clientConn.attachDataChannel(event.channel);};
+   await clientConn.pc.setRemoteDescription(message.description);await this._flushCandidates(clientConn);
+   var answer=await clientConn.pc.createAnswer();await clientConn.pc.setLocalDescription(answer);
+   await this._sendSignal({kind:'answer',from:this.localId,to:message.from,description:clientConn.pc.localDescription});
+   return;
+  }
+  var conn=this.connections.find(function(c){return c.remoteId===message.from&&!c.closed;})||this.connection;
+  if(!conn)return;
+  if(message.kind==='answer'&&this.isHost){await conn.pc.setRemoteDescription(message.description);await this._flushCandidates(conn);}
+  else if(message.kind==='candidate'){
+   var candidate=message.candidate;
+   if(!conn.pc||!conn.pc.remoteDescription)conn.pendingCandidates.push(candidate);
+   else{try{await conn.pc.addIceCandidate(candidate);}catch(e){console.warn('[TOWER FIGHT] ICE candidate:',e.message);}}
+  }
+ }catch(e){var target=this.connection||this.connections[this.connections.length-1];if(target)target.emit('error',{type:'webrtc',message:e.message});else this.emit('error',{type:'network',message:e.message});}
+};
+TfRealtimePeer.prototype.connect=function(peerId){
+ var self=this,room=String(peerId||'').replace(/^tf-room-/,'');
+ this.roomId=room;var conn=this.connection=this._newConnection('pending-host','client');
+ if(!this.channel){
+  this.channel=window.tfClient.channel('tf-room-'+room,{config:{broadcast:{self:false},private:false}})
+   .on('broadcast',{event:'signal'},function(message){self._onSignal(message&&message.payload?message.payload:message);})
+   .subscribe(function(status,error){
+    if(self.destroyed)return;
+    if(status==='SUBSCRIBED'){self.open=true;self._sendSignal({kind:'join',from:self.localId}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});}
+    else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')self.emit('error',{type:'network',message:error&&error.message?error.message:'Realtime '+status});
+   });
+ }else this._sendSignal({kind:'join',from:this.localId}).catch(function(e){conn.emit('error',{type:'network',message:e.message});});
+ return conn;
+};
+TfRealtimePeer.prototype.reconnect=function(){if(this.destroyed)return;this.disconnected=false;this._subscribeRoom();};
+TfRealtimePeer.prototype.destroy=function(){
+ if(this.destroyed)return;this.destroyed=true;this.open=false;
+ this.connections.forEach(function(c){c.close();});
+ if(this.channel&&window.tfClient){try{window.tfClient.removeChannel(this.channel);}catch(e){}}
+ this.channel=null;this.emit('close');
+};
+window.Peer=TfRealtimePeer;
+
 var tfSession=null,tfProfile=null,tfAuthMode='login',tfBusy=false;
 var tfGameUrl='https://lobzakirill-star.github.io/tower-fight2/';
 function el(id){return document.getElementById(id);}
