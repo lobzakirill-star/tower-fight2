@@ -689,7 +689,7 @@ var settings={volume:70,difficulty:1},stats={total:0,wins:0,losses:0,maxCombo:0,
 var availablePromos=[],dailyChallengeInfo=null;
 var PROMO_CODES={'TOWER2024':{reward:'coins',amount:500,desc:'500 монет'},'FIGHTER':{reward:'skin',skinId:'skin_blue_fire',desc:'Скин Огненный боец'},'BOOST':{reward:'booster',boosterId:'shield',desc:'Щит'},'BERSERK':{reward:'coins',amount:200,desc:'200 монет'},'CHAMPION':{reward:'skin',skinId:'skin_gold_royal',desc:'Скин Королевский чемпион'},'NY2026':{reward:'coins',amount:1000,desc:'1000 монет 🎄'},'LOVE':{reward:'coins',amount:500,desc:'500 монет 💝'},'SPOOKY':{reward:'coins',amount:700,desc:'700 монет 🎃'},'QUEEN':{reward:'skin',skinId:'skin_gold_royal',desc:'Скин Королевский 👑'},'HIDDEN':{reward:'coins',amount:300,desc:'300 монет 🕵️'},'DASHER':{reward:'coins',amount:400,desc:'400 монет 💨'},'TIME':{reward:'booster',boosterId:'shield',desc:'Щит 🛡️'},'СВЕЖИЙ СТАРТ':{reward:'coins',amount:2500,desc:'КОМПЕНСАЦИЯ ЗА ПЕРЕЕЗД'},'ARTEMIY_KONCHAY':{reward:'coins',amount:6767,desc:'я же обещал добавить'}};
 function loadProgress(){try{var s=localStorage.getItem('tf_settings');if(s)settings=JSON.parse(s);var st=localStorage.getItem('tf_stats');if(st){var parsed=JSON.parse(st);for(var k in parsed)stats[k]=parsed[k];}var c=localStorage.getItem('tf_chars');if(c){var u=JSON.parse(c);CHARACTERS.forEach(function(x){if(u.indexOf(x.id)>=0)x.unlocked=true;});}else if(st){['lightning','plague','shadow','custom','blue','red','green'].forEach(function(id){var legacy=CHARACTERS.find(function(x){return x.id===id;});if(legacy)legacy.unlocked=true;});}var sk=localStorage.getItem('tf_skins');if(sk)stats.ownedSkins=JSON.parse(sk);var eq=localStorage.getItem('tf_equipped_skin');if(eq)stats.equippedSkin=eq;var eqs=localStorage.getItem('tf_equipped_skins');if(eqs)stats.equippedSkins=JSON.parse(eqs);if(!stats.equippedSkins)stats.equippedSkins={};if(stats.equippedSkin&&!Object.keys(stats.equippedSkins).length){var oldSkin=SKINS.find(function(x){return x.id===stats.equippedSkin;});if(oldSkin)stats.equippedSkins[oldSkin.charId]=oldSkin.id;}var bt=localStorage.getItem('tf_boosters');if(bt){var ob=JSON.parse(bt);for(var k in ob)stats.ownedBoosters[k]=ob[k];}var up=localStorage.getItem('tf_used_promos');if(up)stats.usedPromos=JSON.parse(up);var tr=localStorage.getItem('tf_trails');if(tr)stats.ownedTrails=JSON.parse(tr);var et=localStorage.getItem('tf_equipped_trail');if(et)stats.equippedTrail=et;var mu=localStorage.getItem('tf_music');if(mu)stats.ownedMusic=JSON.parse(mu);var em=localStorage.getItem('tf_equipped_music');if(em)stats.equippedMusic=em;var ti=localStorage.getItem('tf_titles');if(ti)stats.ownedTitles=JSON.parse(ti);var eti=localStorage.getItem('tf_equipped_title');if(eti)stats.equippedTitle=eti;var bo=localStorage.getItem('tf_boxes');if(bo)stats.boxesOpened=parseInt(bo);}catch(e){}}
-function saveProgress(){try{localStorage.setItem('tf_settings',JSON.stringify(settings));localStorage.setItem('tf_stats',JSON.stringify(stats));localStorage.setItem('tf_chars',JSON.stringify(CHARACTERS.filter(function(c){return c.unlocked;}).map(function(c){return c.id;})));localStorage.setItem('tf_skins',JSON.stringify(stats.ownedSkins||[]));localStorage.setItem('tf_equipped_skin',stats.equippedSkin||'');localStorage.setItem('tf_equipped_skins',JSON.stringify(stats.equippedSkins||{}));localStorage.setItem('tf_boosters',JSON.stringify(stats.ownedBoosters||{}));localStorage.setItem('tf_used_promos',JSON.stringify(stats.usedPromos||[]));localStorage.setItem('tf_trails',JSON.stringify(stats.ownedTrails||[]));localStorage.setItem('tf_equipped_trail',stats.equippedTrail||'');localStorage.setItem('tf_music',JSON.stringify(stats.ownedMusic||[]));localStorage.setItem('tf_equipped_music',stats.equippedMusic||'');localStorage.setItem('tf_titles',JSON.stringify(stats.ownedTitles||[]));localStorage.setItem('tf_equipped_title',stats.equippedTitle||'');localStorage.setItem('tf_boxes',stats.boxesOpened||0);}catch(e){}}
+function saveProgress(){try{localStorage.setItem('tf_settings',JSON.stringify(settings));localStorage.setItem('tf_stats',JSON.stringify(stats));localStorage.setItem('tf_chars',JSON.stringify(CHARACTERS.filter(function(c){return c.unlocked;}).map(function(c){return c.id;})));localStorage.setItem('tf_skins',JSON.stringify(stats.ownedSkins||[]));localStorage.setItem('tf_equipped_skin',stats.equippedSkin||'');localStorage.setItem('tf_equipped_skins',JSON.stringify(stats.equippedSkins||{}));localStorage.setItem('tf_boosters',JSON.stringify(stats.ownedBoosters||{}));localStorage.setItem('tf_used_promos',JSON.stringify(stats.usedPromos||[]));localStorage.setItem('tf_trails',JSON.stringify(stats.ownedTrails||[]));localStorage.setItem('tf_equipped_trail',stats.equippedTrail||'');localStorage.setItem('tf_music',JSON.stringify(stats.ownedMusic||[]));localStorage.setItem('tf_equipped_music',stats.equippedMusic||'');localStorage.setItem('tf_titles',JSON.stringify(stats.ownedTitles||[]));localStorage.setItem('tf_equipped_title',stats.equippedTitle||'');localStorage.setItem('tf_boxes',stats.boxesOpened||0);}catch(e){}try{localStorage.setItem('tf_cloud_local_updated_at',String(Date.now()));}catch(e){}if(window.tfQueueCloudSave)window.tfQueueCloudSave();}
 loadProgress();
 settings.difficulty=1;try{localStorage.setItem('tf_settings',JSON.stringify(settings));}catch(e){}
 var canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
@@ -1335,6 +1335,75 @@ TfRealtimePeer.prototype.destroy=function(){
  this.channel=null;this.emit('close');
 };
 window.Peer=TfRealtimePeer;
+var tfCloudSaveTimer=null,tfCloudSyncBusy=false;
+function tfReadLocalSave(){
+ var data={};
+ try{for(var i=0;i<localStorage.length;i++){var key=localStorage.key(i);if(key&&key.indexOf('tf_')===0&&key!=='tf_cloud_local_updated_at'&&key!=='tf_cloud_owner')data[key]=localStorage.getItem(key);}}catch(e){}
+ return data;
+}
+function tfApplyCloudSave(data){
+ if(!data||typeof data!=='object')return;
+ try{
+  var remove=[];for(var i=0;i<localStorage.length;i++){var key=localStorage.key(i);if(key&&key.indexOf('tf_')===0&&key!=='tf_cloud_local_updated_at'&&key!=='tf_cloud_owner')remove.push(key);}
+  remove.forEach(function(key){localStorage.removeItem(key);});
+  Object.keys(data).forEach(function(key){if(key.indexOf('tf_')===0&&key!=='tf_cloud_local_updated_at'&&key!=='tf_cloud_owner'&&typeof data[key]==='string')localStorage.setItem(key,data[key]);});
+ }catch(e){console.warn('[TOWER FIGHT] Restore save:',e);}
+}
+async function tfSyncRankedStats(){
+ if(!tfSession||!navigator.onLine)return;
+ var raw=localStorage.getItem('tf_stats');if(!raw)return;
+ var statsData;try{statsData=JSON.parse(raw);}catch(e){return;}
+ var ranked=statsData&&statsData.ranked?statsData.ranked:{};
+ var rows=Object.keys(ranked).map(function(fighter){
+  var r=ranked[fighter]||{};
+  return {user_id:tfSession.user.id,fighter:fighter,wins:Math.max(0,Number(r.wins)||0),losses:Math.max(0,Number(r.losses)||0),rp:Math.max(0,Number(r.points)||0),current_streak:Math.max(0,Number(r.streak)||0),best_streak:Math.max(0,Number(r.bestStreak)||0),updated_at:new Date().toISOString()};
+ });
+ if(!rows.length)return;
+ var result=await tfClient.from('ranked_stats').upsert(rows,{onConflict:'user_id,fighter'});
+ if(result.error)throw result.error;
+}
+async function tfSyncCloudSave(){
+ if(!tfSession||!navigator.onLine||tfCloudSyncBusy)return;
+ tfCloudSyncBusy=true;
+ var userId=tfSession.user.id;
+ try{
+  var response=await tfClient.from('player_saves').select('save_data,updated_at').eq('user_id',userId).maybeSingle();
+  if(response.error)throw response.error;
+  var owner=localStorage.getItem('tf_cloud_owner')||'';
+  var localUpdated=Number(localStorage.getItem('tf_cloud_local_updated_at')||0);
+  if(response.data){
+   var serverUpdated=Date.parse(response.data.updated_at)||0;
+   if(owner&&owner!==userId||serverUpdated>localUpdated){
+    tfApplyCloudSave(response.data.save_data);
+    localStorage.setItem('tf_cloud_owner',userId);
+    localStorage.setItem('tf_cloud_local_updated_at',String(serverUpdated));
+    location.reload();
+    return;
+   }
+   if(localUpdated>serverUpdated){
+    var up=await tfClient.from('player_saves').upsert({user_id:userId,save_data:tfReadLocalSave()},{onConflict:'user_id'}).select('updated_at').single();
+    if(up.error)throw up.error;
+    localStorage.setItem('tf_cloud_owner',userId);
+    localStorage.setItem('tf_cloud_local_updated_at',String(Date.parse(up.data.updated_at)||Date.now()));
+   }else localStorage.setItem('tf_cloud_owner',userId);
+  }else{
+   if(owner&&owner!==userId){note('tf-profile-note','Локальный прогресс привязан к другому аккаунту. Автоматический перенос не выполнен.');return;}
+   var first=await tfClient.from('player_saves').upsert({user_id:userId,save_data:tfReadLocalSave()},{onConflict:'user_id'}).select('updated_at').single();
+   if(first.error)throw first.error;
+   localStorage.setItem('tf_cloud_owner',userId);
+   localStorage.setItem('tf_cloud_local_updated_at',String(Date.parse(first.data.updated_at)||Date.now()));
+  }
+  await tfSyncRankedStats();
+ }catch(e){console.warn('[TOWER FIGHT] Cloud save sync:',e&&e.message?e.message:e);var n=document.getElementById('tf-profile-note');if(n)n.textContent='Не удалось синхронизировать прогресс. Он сохранён на устройстве и будет отправлен позже.';}
+ finally{tfCloudSyncBusy=false;}
+}
+window.tfSyncCloudSave=tfSyncCloudSave;
+window.tfQueueCloudSave=function(){
+ if(!tfSession||!navigator.onLine)return;
+ if(tfCloudSaveTimer)clearTimeout(tfCloudSaveTimer);
+ tfCloudSaveTimer=setTimeout(function(){tfCloudSaveTimer=null;tfSyncCloudSave();},2200);
+};
+
 
 var tfSession=null,tfProfile=null,tfAuthMode='login',tfBusy=false;
 var tfGameUrl='https://lobzakirill-star.github.io/tower-fight2/';
@@ -1429,8 +1498,8 @@ window.tfSignOut=async function(){if(tfSession)await tfClient.from('profiles').u
 var originalCreate=window.createRoom,originalJoin=window.joinRoom;
 window.createRoom=function(){if(!tfSession){showAuth('Для сетевой игры сначала войди в аккаунт.');return;}return originalCreate.apply(this,arguments);};
 window.joinRoom=function(){if(!tfSession){showAuth('Для сетевой игры сначала войди в аккаунт.');return;}return originalJoin.apply(this,arguments);};
-tfClient.auth.getSession().then(async function(r){tfSession=r.data.session;if(tfSession){try{await tfLoadProfile();await tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);}catch(e){console.warn('Profile load:',e.message);}}}).catch(function(e){console.warn('[TOWER FIGHT] Auth session check:',e&&e.message?e.message:e);});
-tfClient.auth.onAuthStateChange(function(event,session){tfSession=session;if(!session){tfProfile=null;return;}if(event==='SIGNED_IN'){setTimeout(async function(){try{await tfLoadProfile();await tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);}catch(e){console.warn('Profile load:',e.message);}},0);}});
+tfClient.auth.getSession().then(async function(r){tfSession=r.data.session;if(tfSession){try{await tfLoadProfile();await tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);await tfSyncCloudSave();}catch(e){console.warn('Profile load:',e.message);}}}).catch(function(e){console.warn('[TOWER FIGHT] Auth session check:',e&&e.message?e.message:e);});
+tfClient.auth.onAuthStateChange(function(event,session){tfSession=session;if(!session){tfProfile=null;return;}if(event==='SIGNED_IN'){setTimeout(async function(){try{await tfLoadProfile();await tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);await tfSyncCloudSave();}catch(e){console.warn('Profile load:',e.message);}},0);}});
 function tfMarkPresence(){if(!tfSession)return;tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id).then(function(r){if(r&&r.error)console.warn('Presence update:',r.error.message);});}
 setInterval(tfMarkPresence,30000);
 window.addEventListener('pageshow',tfMarkPresence);
@@ -1623,7 +1692,7 @@ setInterval(function(){if(getSession()){if(!inviteChannel)startListening();if(!p
    if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
   }).catch(function(error){console.warn('[TOWER FIGHT] Offline cache unavailable:',error);});
  });
- window.addEventListener('online',function(){document.documentElement.classList.remove('tf-offline');});
+ window.addEventListener('online',function(){document.documentElement.classList.remove('tf-offline');if(window.tfSyncCloudSave)window.tfSyncCloudSave();});
  window.addEventListener('offline',function(){document.documentElement.classList.add('tf-offline');});
  if(!navigator.onLine)document.documentElement.classList.add('tf-offline');
 })();
