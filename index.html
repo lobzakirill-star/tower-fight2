@@ -1363,7 +1363,8 @@ async function tfSyncRankedStats(){
  if(result.error)throw result.error;
 }
 async function tfSyncCloudSave(){
- if(!tfSession||!navigator.onLine||tfCloudSyncBusy)return;
+ if(!tfSession||!navigator.onLine)return;
+ if(tfCloudSyncBusy){tfCloudSyncPending=true;return;}
  tfCloudSyncBusy=true;
  var userId=tfSession.user.id;
  try{
