@@ -1211,7 +1211,17 @@ document.getElementById('timer').addEventListener('click',function(){if(!isPlayi
 <script>
 (function(){
 'use strict';
-var tfClient=window.supabase.createClient('https://vtseyhwjotltyutczqbj.supabase.co','sb_publishable_3NSE2MsSvAC3bVb799SmGg_tmAgD_pZ');
+function tfFetchWithTimeout(input,init){
+ var controller=new AbortController(),opts=Object.assign({},init||{}),upstream=opts.signal;
+ var timer=setTimeout(function(){controller.abort();},12000);
+ if(upstream){if(upstream.aborted)controller.abort();else upstream.addEventListener('abort',function(){controller.abort();},{once:true});}
+ opts.signal=controller.signal;
+ return fetch(input,opts).catch(function(error){
+  if(controller.signal.aborted){var timeoutError=new Error('Сервер не ответил за 12 секунд. Проверь интернет или попробуй позже.');timeoutError.name='NetworkTimeoutError';throw timeoutError;}
+  throw error;
+ }).finally(function(){clearTimeout(timer);});
+}
+var tfClient=window.supabase.createClient('https://vtseyhwjotltyutczqbj.supabase.co','sb_publishable_3NSE2MsSvAC3bVb799SmGg_tmAgD_pZ',{global:{fetch:tfFetchWithTimeout}});
 window.tfClient=tfClient;window.tfGetSession=function(){return tfSession;};window.tfGetProfile=function(){return tfProfile;};
 var tfSession=null,tfProfile=null,tfAuthMode='login',tfBusy=false;
 var tfGameUrl='https://lobzakirill-star.github.io/tower-fight2/';
@@ -1220,7 +1230,7 @@ function note(id,msg){var n=el(id);if(n)n.textContent=msg;}
 function setBusy(v){tfBusy=v;['tf-auth-submit','tf-auth-toggle'].forEach(function(id){var b=el(id);if(b)b.disabled=v;});}
 function showAuth(msg){tfAuthMode='login';el('tf-auth-nickname').style.display='none';el('tf-auth-title').textContent='ВОЙТИ В ИГРУ';el('tf-auth-submit').textContent='ВОЙТИ';el('tf-auth-toggle').textContent='СОЗДАТЬ АККАУНТ';el('tf-auth-password').autocomplete='current-password';note('tf-auth-note',msg||'Войди или создай аккаунт. Подтверждение почты отключено.');showScreen('tf-auth-screen');}
 window.tfAuthToggle=function(){tfAuthMode=tfAuthMode==='login'?'signup':'login';el('tf-auth-title').textContent=tfAuthMode==='login'?'ВОЙТИ В ИГРУ':'РЕГИСТРАЦИЯ';el('tf-auth-submit').textContent=tfAuthMode==='login'?'ВОЙТИ':'ЗАРЕГИСТРИРОВАТЬСЯ';el('tf-auth-toggle').textContent=tfAuthMode==='login'?'СОЗДАТЬ АККАУНТ':'УЖЕ ЕСТЬ АККАУНТ';el('tf-auth-password').autocomplete=tfAuthMode==='login'?'current-password':'new-password';el('tf-auth-nickname').style.display=tfAuthMode==='signup'?'block':'none';note('tf-auth-note',tfAuthMode==='signup'?'После регистрации ты сразу сможешь войти в игру.':'Введи почту и пароль от аккаунта.');};
-window.tfAuthSubmit=async function(){if(tfBusy)return;var email=el('tf-auth-email').value.trim(),password=el('tf-auth-password').value;if(!email||!password){note('tf-auth-note','Введи почту и пароль.');return;}if(password.length<6){note('tf-auth-note','Пароль должен содержать минимум 6 символов.');return;}setBusy(true);note('tf-auth-note','Подключаемся…');try{if(tfAuthMode==='signup'){var res=await tfClient.auth.signUp({email:email,password:password,options:{emailRedirectTo:tfGameUrl,data:{nickname:(el('tf-auth-nickname').value.trim()||'Игрок')}}});if(res.error)throw res.error;if(res.data.session){tfSession=res.data.session;await tfLoadProfile();showProfile();}else{note('tf-auth-note','Supabase не выдал активную сессию. Возможно, этот адрес уже зарегистрирован — попробуй войти. Если это новая почта, проверь, что Confirm email выключен в Supabase.');}}else{var res2=await tfClient.auth.signInWithPassword({email:email,password:password});if(res2.error)throw res2.error;tfSession=res2.data.session;await tfLoadProfile();showProfile();}}catch(e){note('tf-auth-note',e&&e.message?e.message:'Не удалось выполнить вход. Попробуй ещё раз.');}finally{setBusy(false);}};
+window.tfAuthSubmit=async function(){if(tfBusy)return;var email=el('tf-auth-email').value.trim(),password=el('tf-auth-password').value;if(!email||!password){note('tf-auth-note','Введи почту и пароль.');return;}if(password.length<6){note('tf-auth-note','Пароль должен содержать минимум 6 символов.');return;}setBusy(true);note('tf-auth-note','Подключаемся…');try{if(tfAuthMode==='signup'){var res=await tfClient.auth.signUp({email:email,password:password,options:{emailRedirectTo:tfGameUrl,data:{nickname:(el('tf-auth-nickname').value.trim()||'Игрок')}}});if(res.error)throw res.error;if(res.data.session){tfSession=res.data.session;await tfLoadProfile();showProfile();}else{note('tf-auth-note','Supabase не выдал активную сессию. Возможно, этот адрес уже зарегистрирован — попробуй войти. Если это новая почта, проверь, что Confirm email выключен в Supabase.');}}else{var res2=await tfClient.auth.signInWithPassword({email:email,password:password});if(res2.error)throw res2.error;tfSession=res2.data.session;await tfLoadProfile();showProfile();}}catch(e){note('tf-auth-note',e&&e.name==='NetworkTimeoutError'?'Сервер не ответил за 12 секунд. Проверь подключение. Одиночная игра доступна без интернета.':(e&&e.message?e.message:'Не удалось выполнить вход. Попробуй ещё раз.'));}finally{setBusy(false);}};
 window.tfAuthReset=async function(){note('tf-auth-note','Восстановление пароля по почте пока недоступно: для писем нужен SMTP. Пока используй пароль, указанный при регистрации.');};
 async function tfLoadProfile(){if(!tfSession)return null;var uid=tfSession.user.id;var cols='id,player_id,nickname,fighter_avatar,rank,wins,coins,rename_count';var r=await tfClient.from('profiles').select(cols).eq('id',uid).maybeSingle();if(r.error)throw r.error;tfProfile=r.data;if(!tfProfile){await new Promise(function(resolve){setTimeout(resolve,700);});var retry=await tfClient.from('profiles').select(cols).eq('id',uid).maybeSingle();if(retry.error)throw retry.error;tfProfile=retry.data;}if(!tfProfile)throw new Error('Профиль ещё создаётся. Обнови страницу через несколько секунд.');return tfProfile;}
 function showProfile(){if(!tfProfile){showAuth('Профиль пока не загрузился. Войди ещё раз.');return;}el('tf-profile-nickname').textContent=tfProfile.nickname||'Игрок';el('tf-profile-id').textContent=tfProfile.player_id;el('tf-profile-rank').textContent='Ранг: '+(tfProfile.rank||'Бронза I');el('tf-profile-wins').textContent='Победы: '+(tfProfile.wins||0);el('tf-profile-coins').textContent='Монеты аккаунта: '+(tfProfile.coins||0);note('tf-profile-note','Никнейм меняется за монеты: 500 за первую смену, далее цена растёт на 500.');showScreen('tf-profile-screen');setTimeout(tfLoadFriends,80);}
@@ -1306,7 +1316,7 @@ window.tfSignOut=async function(){if(tfSession)await tfClient.from('profiles').u
 var originalCreate=window.createRoom,originalJoin=window.joinRoom;
 window.createRoom=function(){if(!tfSession){showAuth('Для сетевой игры сначала войди в аккаунт.');return;}return originalCreate.apply(this,arguments);};
 window.joinRoom=function(){if(!tfSession){showAuth('Для сетевой игры сначала войди в аккаунт.');return;}return originalJoin.apply(this,arguments);};
-tfClient.auth.getSession().then(async function(r){tfSession=r.data.session;if(tfSession){try{await tfLoadProfile();await tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);}catch(e){console.warn('Profile load:',e.message);}}});
+tfClient.auth.getSession().then(async function(r){tfSession=r.data.session;if(tfSession){try{await tfLoadProfile();await tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);}catch(e){console.warn('Profile load:',e.message);}}}).catch(function(e){console.warn('[TOWER FIGHT] Auth session check:',e&&e.message?e.message:e);});
 tfClient.auth.onAuthStateChange(function(event,session){tfSession=session;if(!session){tfProfile=null;return;}if(event==='SIGNED_IN'){setTimeout(async function(){try{await tfLoadProfile();await tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id);}catch(e){console.warn('Profile load:',e.message);}},0);}});
 function tfMarkPresence(){if(!tfSession)return;tfClient.from('profiles').update({presence_status:'online',last_seen:new Date().toISOString()}).eq('id',tfSession.user.id).then(function(r){if(r&&r.error)console.warn('Presence update:',r.error.message);});}
 setInterval(tfMarkPresence,30000);
@@ -1491,5 +1501,19 @@ setInterval(function(){if(getSession()){if(!inviteChannel)startListening();if(!p
 })();
 </script>
 
+
+<script>
+(function(){
+ if(!('serviceWorker' in navigator)||location.protocol!=='https:')return;
+ window.addEventListener('load',function(){
+  navigator.serviceWorker.register('./service-worker.js').then(function(reg){
+   if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+  }).catch(function(error){console.warn('[TOWER FIGHT] Offline cache unavailable:',error);});
+ });
+ window.addEventListener('online',function(){document.documentElement.classList.remove('tf-offline');});
+ window.addEventListener('offline',function(){document.documentElement.classList.add('tf-offline');});
+ if(!navigator.onLine)document.documentElement.classList.add('tf-offline');
+})();
+</script>
 </body>
 </html>
