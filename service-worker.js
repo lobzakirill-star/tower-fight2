@@ -1,6 +1,6 @@
 /* TOWER FIGHT offline app shell */
 'use strict';
-var CACHE_NAME='tower-fight-shell-v2';
+var CACHE_NAME='tower-fight-shell-v3';
 var SHELL_URLS=['./','./index.html','./manifest.json','./icon.png'];
 var REMOTE_SCRIPTS=[
  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'
