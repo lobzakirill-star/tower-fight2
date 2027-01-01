@@ -560,9 +560,30 @@ body[data-tf-theme="light"] .mode-card:hover{box-shadow:0 17px 38px rgba(104,91,
 #stats .rank-fighter-next{font-size:9px;color:#d9a5ff;line-height:1.25}
 #stats .ranked-empty{grid-column:1/-1;text-align:center;color:#aaa;font-size:12px;padding:14px}
 @media(max-width:700px){#stats.screen{padding-top:54px!important}#stats .stats-container{max-height:84vh!important;width:96vw!important}#stats #ranked-stats-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#stats .ranked-fighter-card{min-height:116px;padding:6px;gap:6px}#stats .rank-fighter-portrait{flex-basis:44px;min-height:100px;font-size:25px}#stats .rank-fighter-record,#stats .rank-fighter-streak{font-size:8px}#stats .rank-fighter-next{font-size:8px}#stats .rank-fighter-badge{font-size:8px;padding:2px 6px}}
+
+/* iOS installed-app launch splash */
+#tf-launch-splash{position:fixed;inset:0;z-index:300000;display:none;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;padding:28px;background:radial-gradient(ellipse at 50% 42%,rgba(233,69,96,.2),transparent 42%),radial-gradient(ellipse at 50% 80%,rgba(0,220,255,.12),transparent 38%),linear-gradient(145deg,#080713 0%,#17102d 52%,#090914 100%);opacity:1;transition:opacity .42s ease}
+#tf-launch-splash.tf-visible{display:flex}
+#tf-launch-splash.tf-leaving{opacity:0;pointer-events:none}
+#tf-launch-splash:before,#tf-launch-splash:after{content:"";position:absolute;width:min(78vw,420px);aspect-ratio:1;border:1px solid rgba(255,204,0,.18);border-radius:50%;box-shadow:0 0 70px rgba(255,0,102,.12),inset 0 0 55px rgba(0,220,255,.06);animation:tfSplashOrbit 12s linear infinite;pointer-events:none}
+#tf-launch-splash:after{width:min(58vw,310px);border-color:rgba(0,220,255,.18);animation-direction:reverse;animation-duration:17s}
+#tf-launch-logo{position:relative;z-index:1;text-align:center;font-family:'Arial Black',Arial,sans-serif;font-weight:1000;font-size:clamp(38px,11vw,66px);line-height:.98;letter-spacing:2px;color:#ffcc00;text-shadow:0 3px 0 #8b3100,0 0 18px rgba(255,102,0,.72),0 0 42px rgba(255,0,102,.3);animation:tfSplashTitle 1.15s ease both}
+#tf-launch-logo span{display:block;margin-top:12px;font-size:clamp(11px,3vw,15px);letter-spacing:clamp(5px,1.7vw,9px);color:#fff;text-shadow:0 0 12px rgba(0,220,255,.7)}
+#tf-launch-tagline{position:relative;z-index:1;margin-top:38px;color:rgba(255,255,255,.7);font:700 10px Arial,sans-serif;letter-spacing:3px}
+#tf-launch-track{position:relative;z-index:1;width:min(54vw,190px);height:3px;margin-top:15px;overflow:hidden;border-radius:4px;background:rgba(255,255,255,.15)}
+#tf-launch-track:after{content:"";display:block;width:45%;height:100%;border-radius:4px;background:linear-gradient(90deg,#ff0066,#ffcc00,#00e5ff);box-shadow:0 0 12px #ff8a00;animation:tfSplashLoad 1.15s ease-in-out infinite}
+@keyframes tfSplashOrbit{to{transform:rotate(360deg)}}@keyframes tfSplashTitle{0%{opacity:0;transform:translateY(12px) scale(.94);filter:blur(5px)}100%{opacity:1;transform:none;filter:none}}@keyframes tfSplashLoad{0%{transform:translateX(-110%)}100%{transform:translateX(245%)}}
+@media(prefers-reduced-motion:reduce){#tf-launch-splash:before,#tf-launch-splash:after,#tf-launch-logo,#tf-launch-track:after{animation:none}}
+
 </style>
 </head>
 <body>
+<div id="tf-launch-splash" aria-hidden="true">
+ <div id="tf-launch-logo">TOWER<br>FIGHT<span>CHAMPIONSHIP</span></div>
+ <div id="tf-launch-tagline">PREPARE FOR BATTLE</div>
+ <div id="tf-launch-track"></div>
+</div>
+
 <div id="portrait-overlay"><div class="rotate-icon">📱</div><div class="rotate-text">ПОВЕРНИ ТЕЛЕФОН</div><div class="rotate-sub">Игра работает только в горизонтальном режиме</div></div>
 <div id="lootbox-overlay"><div class="lootbox-box" id="lootbox-box"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="giftGold"><stop stop-color="#fff19a"/><stop offset="1" stop-color="#f08a18"/></linearGradient></defs><rect x="18" y="42" width="84" height="62" rx="9" fill="url(#giftGold)"/><rect x="12" y="32" width="96" height="20" rx="7" fill="#ffb72f"/><rect x="52" y="32" width="16" height="72" fill="#e83c70"/><path d="M60 32C24 31 26 2 45 9c9 3 14 13 15 23 1-10 6-20 15-23 19-7 21 22-15 23z" fill="#ff4778"/></svg></div><div class="lootbox-result" id="lootbox-result"><div class="lootbox-icon" id="lootbox-icon"></div><div class="lootbox-name" id="lootbox-name"></div><div class="lootbox-rarity" id="lootbox-rarity"></div><button class="btn gold" onclick="closeLootbox()">ЗАБРАТЬ!</button></div></div>
 <div id="tf-auth-screen" class="screen"><div class="animated-bg"></div><button class="back-btn" onclick="showScreen('main-menu')">НАЗАД</button><div class="section-title">АККАУНТ ИГРОКА</div><div class="account-panel"><h2 id="tf-auth-title">ВОЙТИ В ИГРУ</h2><input id="tf-auth-email" type="email" placeholder="Электронная почта" autocomplete="email"><input id="tf-auth-nickname" type="text" maxlength="24" placeholder="Игровой никнейм" style="display:none" autocomplete="nickname"><input id="tf-auth-password" type="password" placeholder="Пароль (минимум 6 символов)" autocomplete="current-password"><div class="account-note" id="tf-auth-note">Войди или создай аккаунт. Подтверждение почты отключено.</div><button class="btn gold" id="tf-auth-submit" onclick="tfAuthSubmit()">ВОЙТИ</button><button class="btn blue" id="tf-auth-toggle" onclick="tfAuthToggle()">СОЗДАТЬ АККАУНТ</button><button class="btn secondary" onclick="tfAuthReset()">ЗАБЫЛ ПАРОЛЬ</button></div></div><div id="tf-profile-screen" class="screen account-screen"><div class="animated-bg"></div><button class="back-btn" onclick="showScreen('main-menu')">НАЗАД</button><div class="section-title">АККАУНТ ИГРОКА</div><div class="account-tabs"><button class="account-tab active" onclick="showScreen('tf-profile-screen')">ПРОФИЛЬ</button><button class="account-tab" onclick="openFriendsSection()">ДРУЗЬЯ</button></div><div class="account-panel"><h2 id="tf-profile-nickname">ИГРОК</h2><div class="account-id" id="tf-profile-id">TF-------</div><button class="btn small secondary" onclick="tfCopyPlayerId()">КОПИРОВАТЬ ID</button><div class="account-stat" id="tf-profile-rank">Ранг: Бронза I</div><div class="account-stat" id="tf-profile-wins">Победы: 0</div><div class="account-stat" id="tf-profile-coins">Монеты аккаунта: 0</div><div class="account-note" id="tf-profile-note">Никнейм можно будет менять за монеты по установленной цене.</div><div class="account-actions"><button class="btn small blue" onclick="tfShareProfile()">ПОДЕЛИТЬСЯ ПРОФИЛЕМ</button><button class="btn small secondary" onclick="tfSignOut()">ВЫЙТИ</button></div></div></div><div id="tf-friends-screen" class="screen account-screen"><div class="animated-bg"></div><button class="back-btn" onclick="showScreen('main-menu')">НАЗАД</button><div class="section-title">АККАУНТ ИГРОКА</div><div class="account-tabs"><button class="account-tab" onclick="showScreen('tf-profile-screen')">ПРОФИЛЬ</button><button class="account-tab active" onclick="openFriendsSection()">ДРУЗЬЯ</button></div><div class="account-panel friends-panel"><h2>ДРУЗЬЯ</h2><input id="tf-friend-id" type="text" maxlength="9" placeholder="ID игрока, например TF-123456" autocomplete="off"><button class="btn small gold" onclick="tfSendFriendRequest()">ДОБАВИТЬ ПО ID</button><div class="account-note" id="tf-friends-note">Добавляй друзей по уникальному ID.</div><div id="tf-friend-requests"></div><div id="tf-friends-list"></div><button class="btn small secondary" onclick="tfLoadFriends()">ОБНОВИТЬ СПИСОК</button></div></div><div id="main-menu" class="screen active"><div class="animated-bg"></div><div class="title-container"><div class="game-title" id="game-logo">TOWER FIGHT</div><div class="game-subtitle">CHAMPIONSHIP</div></div><div id="tf-menu-kicker">FIGHT • SURVIVE • BECOME A LEGEND</div><div class="menu-buttons"><button class="btn gold" onclick="showScreen('modes')">ИГРАТЬ</button><button class="btn blue" onclick="openOnlineMode()">ОНЛАЙН БОЙ</button><button class="btn secondary" onclick="openAccountScreen()">АККАУНТ / ПРОФИЛЬ</button><button class="btn green" onclick="showScreen('shop')">МАГАЗИН</button><button class="btn" onclick="showScreen('tutorial')">ОБУЧЕНИЕ</button><button class="btn secondary" onclick="showScreen('stats')">СТАТИСТИКА</button><button class="btn secondary" onclick="showScreen('settings')">НАСТРОЙКИ</button></div><div id="tf-daily-card" class="tf-daily-card"><div class="tf-daily-top"><span class="tf-daily-eyebrow">CHAMPION LOGIN REWARD</span><span id="tf-daily-streak" class="tf-daily-streak">🔥 СЕРИЯ: 0 ДНЕЙ</span></div><div class="tf-daily-main"><div class="tf-daily-gem">✦</div><div class="tf-daily-copy"><strong id="tf-daily-title">НАГРАДА ЧЕМПИОНА</strong><span id="tf-daily-desc">Заходи каждый день — забирай больше монет.</span></div><div class="tf-daily-coins" id="tf-daily-coins">+50 <small>🪙</small></div></div><div class="tf-daily-bottom"><div class="tf-daily-progress" id="tf-daily-progress"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><button id="tf-daily-claim" class="tf-daily-claim" onclick="claimDailyReward()">ЗАБРАТЬ</button></div></div></div>
@@ -1708,5 +1729,26 @@ setInterval(function(){if(getSession()){if(!inviteChannel)startListening();if(!p
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',updateNetworkBadge);else updateNetworkBadge();
 })();
 </script>
+
+<script>
+(function(){
+ var splash=document.getElementById('tf-launch-splash');
+ if(!splash)return;
+ var ua=navigator.userAgent||'';
+ var ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ var standalone=navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+ if(!ios||!standalone)return;
+ splash.classList.add('tf-visible');
+ var dismissed=false;
+ function dismiss(){
+  if(dismissed)return;dismissed=true;
+  splash.classList.add('tf-leaving');
+  setTimeout(function(){if(splash.parentNode)splash.parentNode.removeChild(splash);},480);
+ }
+ window.setTimeout(dismiss,1650);
+ window.addEventListener('pageshow',function(){window.setTimeout(dismiss,1650);},{once:true});
+})();
+</script>
+
 </body>
 </html>
