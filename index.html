@@ -575,6 +575,26 @@ body[data-tf-theme="light"] .mode-card:hover{box-shadow:0 17px 38px rgba(104,91,
 @keyframes tfSplashOrbit{to{transform:rotate(360deg)}}@keyframes tfSplashTitle{0%{opacity:0;transform:translateY(12px) scale(.94);filter:blur(5px)}100%{opacity:1;transform:none;filter:none}}@keyframes tfSplashLoad{0%{transform:translateX(-110%)}100%{transform:translateX(245%)}}
 @media(prefers-reduced-motion:reduce){#tf-launch-splash:before,#tf-launch-splash:after,#tf-launch-logo,#tf-launch-track:after{animation:none}}
 
+
+/* Account button accent + neutral daily reward indicators. */
+#main-menu .menu-buttons .btn:nth-child(3){
+  background:linear-gradient(105deg,#5367e8 0%,#7046b8 55%,#943f9d 100%);
+  color:#fff;
+  box-shadow:0 7px 0 rgba(0,0,0,.35),0 0 22px rgba(104,104,255,.2),inset 0 1px 0 rgba(255,255,255,.25);
+}
+#main-menu .menu-buttons .btn:nth-child(3):hover{
+  filter:brightness(1.14);
+  box-shadow:0 10px 0 rgba(0,0,0,.35),0 0 28px rgba(125,130,255,.3),inset 0 1px 0 rgba(255,255,255,.25);
+}
+#main-menu .tf-daily-progress i{
+  background:rgba(210,216,230,.22);
+  box-shadow:none;
+}
+#main-menu .tf-daily-progress i.done{
+  background:rgba(220,225,238,.58);
+  box-shadow:none;
+}
+
 </style>
 </head>
 <body>
